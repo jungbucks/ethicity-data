@@ -83,7 +83,10 @@
       if ((mission.ambiguous || []).length) {
         body.push(el('h3', { text: '"?" 카드' }), el('p', { text: '단서를 보고 설명표를 붙이거나, 넣지 않기로 정해요. 정하지 않으면 넣지 않아요.' }));
       }
-      body.push(el('h3', { text: '판정 방식' }), el('p', { text: '브리핑 장면마다 비슷한 사진이 충분히 있어야 AI가 알아봐요.' + (needRevealed() ? ' 조합마다 ' + needOf(mission) + '장이 필요해요.' : '') }));
+      // 임무 help.judge가 있으면 그 문장(1 임무 '브리핑에 나온 물건마다…' — 플레이테스트 2026-11-24 P2-5), help.privacy가 있으면 개인정보 한 줄
+      var hp = mission.help || {};
+      body.push(el('h3', { text: '판정 방식' }), el('p', { text: (hp.judge || '브리핑 장면마다 비슷한 사진이 충분히 있어야 AI가 알아봐요.') + (needRevealed() ? ' 조합마다 ' + needOf(mission) + '장이 필요해요.' : '') }));
+      if (hp.privacy) body.push(el('h3', { text: '개인정보' }), el('p', { id: 'help-privacy', text: hp.privacy }));
     }
     return modal({ title: '도움말', body: body, onClose: opts && opts.onClose });
   }

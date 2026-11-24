@@ -1547,10 +1547,17 @@
   }
 
   // 장면 그림(브리핑 'neutral' / 결과 'pass'·'danger'·'inconvenience')
+  // 분실물 장면(사진 두 장)은 사진이 다 읽혔는지를 캐시 열쇠에 넣는다 — 사진 전에 그린 대체 그림이 남지 않게(브리핑 사진 다시 보기 등 다시 그릴 때, 2026-11-24)
+  function lostKey(mission, sceneId) {
+    var s = mission.scenes.filter(function (x) { return x.id === sceneId; })[0];
+    if (!s || !s.art || s.art.place !== 'lostfound') return '';
+    return '|p' + s.art.focus.map(function (k) { var o = mission.cardTypes[k].art; return photoReady(photoImgs[o.photo]) ? 1 : 0; }).join('');
+  }
   function scene(mission, sceneId, outcome, size) {
-    return cached('scene|' + mission.id + '|' + sceneId + '|' + outcome + '|' + size + wordKey(mission), function () {
+    return cached('scene|' + mission.id + '|' + sceneId + '|' + outcome + '|' + size + wordKey(mission) + lostKey(mission, sceneId), function () {
       var s = mission.scenes.filter(function (x) { return x.id === sceneId; })[0];
-      var c = canvas(size), g = c.getContext('2d'), S = size, seed = hash(sceneId);
+      // 1 임무 분실물 장면 = 가로로 긴 그림(사진 두 장 높이에 맞춤 — 플레이테스트 2026-11-24 P1-1: 정사각형이라 사진 위아래가 1/3씩 비었다)
+      var c = s.art.place === 'lostfound' ? canvas(size, Math.round(size * LOST_H)) : canvas(size), g = c.getContext('2d'), S = size, seed = hash(sceneId);
       if (s.art.place === 'sorting') { drawSorting(c, mission, s, outcome, seed); return c; }
       if (s.art.place === 'lostfound') { drawLostFound(c, mission, s, outcome); return c; }
       if (s.art.view) { drawViewScene(c, mission, s, outcome, seed); return c; }
@@ -1633,18 +1640,22 @@
     g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(S * 0.2, S * 0.2, S * 0.6, S * 0.6);
   }
   // 접수대: 그 종류의 두 모습 사진을 나란히. 사진을 못 읽었으면 색 판. 결과는 표시만 덧붙인다
+  var LOST_H = 0.56; // 분실물 장면 그림 높이 / 폭(사진 한 변 0.43 + 위아래 여백 0.065씩)
   function drawLostFound(c, mission, s, outcome) {
-    var S = c.width, g = c.getContext('2d');
-    g.fillStyle = '#39405a'; g.fillRect(0, 0, S, S);
-    // 사진 두 장을 카드 세로 가운데에(플레이테스트 2026-11-12 — 전엔 아래 22%가 빈 갈색 바닥 띠였고 사진이 위로 몰려 보였다). 오른쪽 위 배지(y 6~22%)와는 안 겹친다
+    var S = c.width, H = c.height, g = c.getContext('2d'), w = S * 0.43, y = (H - w) / 2;
+    g.fillStyle = '#39405a'; g.fillRect(0, 0, S, H);
+    // 사진 두 장을 그림 세로 가운데에(플레이테스트 2026-11-12 — 전엔 아래 22%가 빈 갈색 바닥 띠). 그림 높이를 사진에 맞춰 위아래 빈칸을 줄였다(2026-11-24)
     s.art.focus.forEach(function (key, i) {
-      var o = mission.cardTypes[key].art, x = S * (0.05 + i * 0.47), w = S * 0.43, y = (S - w) / 2, im = photoImgs[o.photo];
+      var o = mission.cardTypes[key].art, x = S * (0.05 + i * 0.47), im = photoImgs[o.photo];
       if (photoReady(im)) g.drawImage(im, x, y, w, w);
       else { var t = canvas(Math.round(w)); drawLostFallback(t, o); g.drawImage(t, x, y); }
       g.strokeStyle = '#f4efe2'; g.lineWidth = S * 0.012; g.strokeRect(x, y, w, w);
     });
-    if (outcome === 'pass') badge(g, S, '#5be3a1', 'check');
-    else if (outcome === 'inconvenience' || outcome === 'danger') badge(g, S, '#ff9f5a', 'cross');
+    // 결과 배지 = 오른쪽 사진의 오른쪽 위 모서리에 걸친 도장(정사각형일 때의 빈 윗자리가 없어졌다). 사진과 가르는 테두리를 먼저
+    var bx = S * 0.9, by = y + S * 0.045;
+    if (outcome === 'pass' || outcome === 'inconvenience' || outcome === 'danger') { g.fillStyle = '#39405a'; g.beginPath(); g.arc(bx, by, S * 0.092, 0, 7); g.fill(); }
+    if (outcome === 'pass') badge(g, S, '#5be3a1', 'check', bx, by);
+    else if (outcome === 'inconvenience' || outcome === 'danger') badge(g, S, '#ff9f5a', 'cross', bx, by);
   }
 
   function drawSorting(c, mission, s, outcome, seed) {
@@ -1711,8 +1722,8 @@
     for (var i = 0; i < n; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#ff4f5e'; g.fillRect(x0 + (x1 - x0) * i / n, y, (x1 - x0) / n, S * 0.035); }
     g.fillStyle = '#333'; g.fillRect(x0, y, S * 0.015, S * 0.12); g.fillRect(x1 - S * 0.015, y, S * 0.015, S * 0.12);
   }
-  function badge(g, S, col, mark) {
-    var x = S * 0.86, y = S * 0.14, r = S * 0.08;
+  function badge(g, S, col, mark, cx, cy) {
+    var x = cx === undefined ? S * 0.86 : cx, y = cy === undefined ? S * 0.14 : cy, r = S * 0.08;
     g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
     g.strokeStyle = '#10093a'; g.fillStyle = '#10093a'; g.lineWidth = S * 0.02; g.lineCap = 'round';
     if (mark === 'check') { g.beginPath(); g.moveTo(x - r * 0.45, y); g.lineTo(x - r * 0.1, y + r * 0.35); g.lineTo(x + r * 0.45, y - r * 0.35); g.stroke(); }

@@ -37,6 +37,7 @@
     sumFirst: '처음엔 ',
     sumConcept: '개념 질문: ',
     sumRight: '맞힘',
+    sumRightAgain: '다시 골라 맞힘', // 처음엔 다른 답을 골랐다가 바꿔 맞힘(교사가 볼 기록 — 플레이테스트 2026-11-24 P2-1)
     sumAgain: '다시 생각해 보기',
     sumNote: '내 생각: ',
     sumEmpty: '비워 둠',
@@ -51,11 +52,11 @@
     if (!ce) return [];
     var last = find(ce.choices, data.req.last), first = find(ce.choices, data.req.first);
     var req = last ? last.short + (first && first !== last ? ' (' + TEXT.sumFirst + first.short + ')' : '') : TEXT.sumNone;
-    var c = find(ce.concept.choices, data.concept.last);
+    var c = find(ce.concept.choices, data.concept.last), c0 = find(ce.concept.choices, data.concept.first);
     return [
       // 고른 답이 있을 때만 '생각해 볼 점' 한 줄을 같은 칸 아래에(ui-story outro가 { text, hint }를 그린다)
       last ? { text: TEXT.sumReq + req, hint: ce.hint || TEXT.sumHint } : TEXT.sumReq + req,
-      TEXT.sumConcept + (c ? (c.correct ? TEXT.sumRight : TEXT.sumAgain) : TEXT.sumNone),
+      TEXT.sumConcept + (c ? (c.correct ? (c0 && c0 !== c ? TEXT.sumRightAgain : TEXT.sumRight) : TEXT.sumAgain) : TEXT.sumNone),
       TEXT.sumNote + (data.note && data.note.trim() ? data.note.trim() : TEXT.sumEmpty)
     ];
   }
@@ -131,7 +132,9 @@
           el('div', { class: 'actions' }, [nextBtn('btn-ch-next', TEXT.next, !!chosen, function () { show(2); })])
         ]);
       } else if (step === 2) {
-        var q = ce.concept, got = find(q.choices, data.concept.last);
+        // 질문 글은 첫 제출에서 처음 실패한 조합으로(DR.ResultLine.conceptFor — 1 임무 '뒷면 스마트폰 사진을 모으지 않으면…', 플레이테스트 2026-11-24 P0-3).
+        //   실패가 없었거나 틀이 없는 임무는 데이터 그대로. 선택지 id·정답은 같다
+        var rec = DR.App.records[id] || {}, q = DR.ResultLine.conceptFor(mission, rec.firstFails) || ce.concept, got = find(q.choices, data.concept.last);
         parts = head(2, TEXT.conceptTitle).concat([
           el('p', { class: 'lead ch-question', text: q.question }),
           choiceList(q.choices, 'ch-concept', 'concept', function (cid) { show(2, cid); }),

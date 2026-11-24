@@ -33,12 +33,14 @@ test('학생 초상 시트: 다른 2표정 시트와 같은 규격(1024×256, �
   assert.equal(cast.student.name, '학생');
 });
 
-test('1 임무 학생 표정: 첫 줄은 걱정, 마지막 "이제 우산 칸에 떠요!"는 기본(face 없음)', () => {
+test('1 임무 학생 표정: 첫 줄은 걱정, 우산 장면 통과 "제 우산이 떴어요!"는 기본(face 없음), 실패 줄은 걱정', () => {
   const first = m1.story.intro[0];
   assert.deepEqual([first.who, first.text, first.face], ['student', '제 우산 여기 있잖아요. 왜 목록에 없어요?', 'worried']);
-  const pass = m1.story.clientPass[0];
-  assert.deepEqual([pass.who, pass.text], ['student', '이제 우산 칸에 떠요!']);
+  // 2026-11-24 P0-1: 결과 반응은 장면별(story.sceneClient) — 임무 전체 clientPass("이제 우산 칸에 떠요!")는 없앰
+  const pass = m1.story.sceneClient.S1.pass[0];
+  assert.deepEqual([pass.who, pass.text], ['student', '제 우산이 떴어요!']);
   assert.ok(pass.face === undefined || pass.face === 'basic', 'basic face');
+  for (const id of ['S1', 'S2', 'S3']) assert.equal(m1.story.sceneClient[id].fail[0].face, 'worried', id);
 });
 
 test('1·2 임무 도입·마무리 배경: story.introBg·outroBg = 1600×900 webp, 400KB 이하', () => {

@@ -48,6 +48,13 @@
     var A = DR.CardArt;
     return A.thumb(A.card(mission, cardId(card), variantOf(card), 192, numOf(card)), 24).toDataURL();
   }
+  // 썸네일 <img>: 사진 카드는 카드 그림을 그대로(부드럽게 줄임 — CSS image-rendering: auto), Canvas 그림 카드는 예전 픽셀 썸네일(.thumb-pixel = pixelated)
+  //   (플레이테스트 2026-11-24 P1-4: 사진을 48칸 픽셀로 줄였다 키우니 가장자리가 계단처럼 깨졌다)
+  function thumbImg(mission, card) {
+    var A = DR.CardArt, big = A.card(mission, cardId(card), variantOf(card), 192, numOf(card));
+    if (big.photo) return el('img', { class: 'thumb-photo', src: big.toDataURL(), alt: '' });
+    return el('img', { class: 'thumb-pixel', src: A.thumb(big, 24).toDataURL(), alt: '' });
+  }
 
   // 장면별 모아 보기의 그림: 붙은 설명표(“?”는 붙인 설명표의 보통 종류)를 쓰는 장면에 놓는다
   function inScene(mission, card, keys) { var k = DR.Cards.displayKey(mission, card); return !!(k && keys[k]); }
@@ -86,7 +93,7 @@
       var isNew = opts.newIds && opts.newIds.indexOf(card.id) >= 0;
       var fixed = !amb && card.label !== undefined; // 2 임무: 플레이어가 이름표를 고친 카드(맞았는지는 표시하지 않음)
       var open = el('button', { class: 'bag-open', type: 'button', 'aria-label': (amb ? '"?" 카드 열기: ' : '크게 보기: ') + label + (isNew ? ' (새로 담음)' : '') }, [
-        el('img', { src: thumbUrl(mission, card), alt: '' }),
+        thumbImg(mission, card),
         DR.UI.iconStrip(mission, DR.Cards.iconsOf(mission, card)),
         el('span', { class: 'bag-label', text: label }),
         state ? el('span', { class: 'bag-state', text: state }) : null,
@@ -142,6 +149,8 @@
     // opts.look = 테두리를 잠깐 밝힐 이름표들(개인정보 카드가 남은 종류 — 감독관이 종류를 말했는데도 그대로 다시 냈을 때, app.js askSupervisor).
     //   그 이름표가 붙은 카드 전부의 테두리만 밝힌다(어느 카드인지는 말하지 않는다). 이 화면에 들어온 첫 그리기에만, LOOK_MS 뒤 저절로 꺼진다(움직임 없음)
     var look = opts.look && opts.look.length ? opts.look : null;
+    // opts.look = { ids } (임무 privacy.lookCards — 1 임무, 같은 이유로 두 번째 보류된 뒤): 아직 손보지 않은 그 개인정보 카드 자체에 테두리. 가리거나 뺄 때까지 다시 그려도 남는다
+    var lookIds = opts.look && opts.look.ids ? opts.look.ids.map(String) : null;
 
     function render() {
       var undecided = bag.filter(function (c) { return c.ambiguousId && c.assigned === undefined; }).length;
@@ -159,7 +168,7 @@
         });
         var row = el('div', { class: 'scene-thumbs' });
         bag.forEach(function (card) {
-          if (inScene(mission, card, keys)) row.appendChild(el('img', { src: thumbUrl(mission, card), alt: '' }));
+          if (inScene(mission, card, keys)) row.appendChild(thumbImg(mission, card));
         });
         if (!row.childNodes.length) row.appendChild(el('span', { class: 'empty', text: Object.keys(again).length ? '이 장면만의 카드는 아직 없다' : '이 장면에 해당하는 카드가 보이지 않는다' }));
         s.combos.forEach(function (c) { c.keys.forEach(function (k) { seen[k] = true; }); });
@@ -200,6 +209,12 @@
         });
         look = null;
         setTimeout(function () { marked.forEach(function (cell) { cell.classList.remove('look-here'); }); }, LOOK_MS);
+      }
+      if (lookIds) {
+        Array.prototype.forEach.call(screen.querySelectorAll('#inspect-grid .bag-card'), function (cell) {
+          var id = cell.getAttribute('data-id'), card = bag.filter(function (c) { return String(c.id) === id; })[0];
+          if (card && !card.masked && lookIds.indexOf(id) >= 0) { cell.classList.add('look-here', 'look-card'); cell.setAttribute('data-look', 'card'); }
+        });
       }
       zoom.reopen();
     }
@@ -362,7 +377,8 @@
   }
 
   /* ---------- 감독관 ---------- */
-  function supervisor(question, back, submit) {
+  // recap = { mission, bag }(임무 supervisorRecap — 1 임무, 플레이테스트 2026-11-24 P2-3): 감독관 대사 아래에 가방 요약 + [브리핑 사진 다시 보기]
+  function supervisor(question, back, submit, recap) {
     var screen = document.getElementById('screen-supervisor');
     screen.innerHTML = '';
     var b = el('button', { id: 'btn-back', class: 'btn', type: 'button', text: '검수로 돌아가기' });
@@ -372,9 +388,37 @@
     screen.appendChild(el('div', { class: 'page page-center' }, [
       el('p', { class: 'kicker', text: '승인 전' }),
       DR.UI.line({ who: 'supervisor', text: question, face: 'explain' }),
+      recap ? recapBox(recap.mission, recap.bag) : null,
       el('div', { class: 'actions' }, [b, c])
     ]));
     DR.App.go('supervisor');
+  }
+  // 승인 전 가방 요약: 장면(구역) 순서로 한 줄씩. 첫 결과 전(필요 장수 비공개)에는 종류별 개수만 — 1 임무(hideShapes)는 모습도 글로 말하지 않는다(검수 첫 판과 같은 규칙).
+  //   첫 결과 뒤에는 조합마다 'n / 필요 m장'. 개수 = 붙은 이름표 기준(DR.Cards.labelCounts — 검수와 같음). 공통 조합은 첫 장면에서만 센다
+  function recapBox(mission, bag) {
+    var counts = DR.Cards.labelCounts(mission, bag), revealed = DR.UI.needRevealed(), seen = {};
+    var list = el('ul', { id: 'sv-recap', class: 'sv-recap' });
+    DR.UI.sceneOrder(mission).forEach(function (s) {
+      if (mission.hideShapes && !revealed) {
+        var total = s.combos.reduce(function (n, c) { return n + comboCount(mission, counts, c); }, 0);
+        list.appendChild(el('li', { 'data-scene': s.id }, [el('span', { text: s.title }), el('b', { text: total + '장' })]));
+        return;
+      }
+      s.combos.forEach(function (c) {
+        var id = c.keys.slice().sort().join('|');
+        if (seen[id]) return; seen[id] = true;
+        var have = comboCount(mission, counts, c);
+        list.appendChild(el('li', { 'data-combo': c.id, class: revealed && have < c.need ? 'short' : '' }, [
+          el('span', { text: DR.Cards.comboName(mission, c) }), el('b', { text: revealed ? have + ' / ' + c.need + '장' : have + '장' })
+        ]));
+      });
+    });
+    var again = el('button', { id: 'btn-brief-again', class: 'btn btn-small', type: 'button', text: '브리핑 사진 다시 보기' });
+    again.addEventListener('click', function () {
+      DR.Sfx.play('ui');
+      DR.UI.modal({ title: mission.briefTitle || '브리핑 장면', body: [DR.UI.briefScenes(mission)], onClose: function () { if (document.contains(again)) again.focus(); } });
+    });
+    return el('section', { class: 'sv-recap-box', 'aria-label': '가방 요약' }, [el('h3', { text: '지금 가방 (' + bag.length + '/' + mission.bag + '칸)' }), list, again]);
   }
 
   // 종류 줄 순서 = 임무 데이터(cardTypes) 순서, 그 밖(보기에 없는 이름표 등)은 뒤에 원래 순서대로(P1-9)
@@ -476,7 +520,7 @@
           bag.forEach(function (card, n) {
             if (DR.Cards.displayKey(mission, card) !== k || card.fixed) return;
             var b = el('button', { class: 'kind-pick-card', type: 'button', 'data-id': card.id, 'aria-label': '빼기: ' + cardLabel(mission, card) + ' 사진 ' + (n + 1) }, [
-              el('img', { src: thumbUrl(mission, card), alt: '' })
+              thumbImg(mission, card)
             ]);
             b.addEventListener('click', function () { DR.Sfx.play('ui'); removeWithUndo(mission, bag, card, render); });
             pick.appendChild(b);
@@ -511,6 +555,8 @@
         el('h2', { text: '놓친 장면' }),
         failed,
         el('p', { class: 'note', text: note }),
+        // 비워야 하는 까닭 한 줄(플레이테스트 2026-11-24 P2-6) — 달리지 않고 다시 내는 길에는 없음
+        resubmit ? null : el('p', { id: 'prep-why', class: 'note', text: '비운 칸은 보충 달리기에서 새 카드를 담을 자리다.' }),
         peerNote,
         slots,
         resubmit && !lack ? null : el('p', { id: 'prep-need', class: 'notice' + (lack > 0 ? '' : ' notice-ok'), text: lack > 0 ? lack + '칸 더 비워야 해요.' : '출발할 수 있어요.' }), // 가능 = 초록(경고 분홍 아님)

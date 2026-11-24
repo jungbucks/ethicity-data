@@ -72,7 +72,9 @@ test('1 임무 챕터 끝 문장(플레이테스트 2026-11-12): 답이 안 되�
   assert.equal(by(ce.choices, 'erase').text, '이미 받은 연락처니까 그냥 나눠 준다');
   assert.equal(by(ce.choices, 'erase').feedback, '연락처는 물건을 돌려주려고 받은 거야. 다른 일에 쓰면, 그 사람은 내 번호가 어디로 갔는지 모르게 돼.');
   assert.equal(by(ce.choices, 'consent').feedback, '동의를 묻는 문자도 결국 그 번호를 원래 목적과 다르게 쓰는 일이야. 물건을 돌려주는 일과 상관없는 부탁이라면 거절이 가장 안전해.');
-  assert.equal(by(ce.choices, 'refuse').feedback, '맞아. 모은 목적 안에서만 쓰는 게 원칙이야.');
+  // 2026-11-24 P2-2: 정답 선택지 글은 '거절한다'만, 이유는 피드백으로 옮김
+  assert.equal(by(ce.choices, 'refuse').text, '거절한다');
+  assert.equal(by(ce.choices, 'refuse').feedback, '맞아. 연락처는 물건을 돌려주려고 받은 거야. 모은 목적 안에서만 쓰는 게 원칙이야.');
   assert.deepEqual(ce.concept.choices.map((c) => c.id), ['a', 'b', 'c']);
   assert.equal(by(ce.concept.choices, 'c').text, '사진을 많이 모으면 접힌 모습도 저절로 알게 된다');
   assert.equal(by(ce.concept.choices, 'c').feedback, '수거봇의 3,000장처럼 많아도 같은 모습만 있으면 소용없어. 빠진 모습을 넣어야 알아봐.');

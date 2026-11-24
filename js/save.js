@@ -137,6 +137,7 @@
       peer: state.peer || 'none', peerPending: !!state.peerPending, showdownPassed: !!state.showdownPassed,
       privCaught: state.privCaught || [],
       firstGrade: state.firstGrade && typeof state.firstGrade === 'object' ? state.firstGrade : undefined, // 4 임무 전후 비교(선택 필드 — 없으면 키도 없음)
+      passed: Array.isArray(state.passed) ? state.passed : undefined, // 바로 앞 제출에서 통과한 장면 id(선택 필드, 2026-11-24 — 없으면 app.js passedOf가 기록으로 짐작)
       tutorialDone: !!((flags && flags.tutorialDone) || prev.tutorialDone),
       records: prev.records || {},
       savedAt: Date.now()
@@ -155,7 +156,8 @@
       seed: o.seed, needRevealed: !!o.needRevealed, newIds: o.newIds || [], firstFails: o.firstFails || [], named: o.named || [], lost: o.lost || 0, tutorialDone: !!o.tutorialDone,
       peer: o.peer || 'none', peerPending: !!o.peerPending, showdownPassed: !!o.showdownPassed,
       privCaught: Array.isArray(o.privCaught) ? o.privCaught : [],
-      firstGrade: o.firstGrade && typeof o.firstGrade === 'object' ? o.firstGrade : null
+      firstGrade: o.firstGrade && typeof o.firstGrade === 'object' ? o.firstGrade : null,
+      passed: Array.isArray(o.passed) ? o.passed.filter(function (x) { return typeof x === 'string'; }) : undefined
     };
   }
 

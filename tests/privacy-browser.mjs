@@ -116,12 +116,13 @@ async function flowPart(viewport) {
       else {
         // 2 임무는 빼기 카드뿐이라 자기 안내(2026-11-13 리뷰 — 공통 "가려야 해요"를 따르면 막혔다), 1·3 임무는 공통 안내
         assert.match(T.note, id === 'm2' ? /개인정보가 있는 사진 가운데 가려도 안 되는 것은 빼야 해요/ : /개인정보가 있는 사진은 눌러서 중요한 정보를 가려야 해요/);
-        assert.match(T.block, /개인정보가 담긴 사진이 학습 자료에 들어가려 해/);
+        // 1 임무는 남은 장 수를 말한다(2026-11-24 P1-3 — "가리지 않은 개인정보 사진이 {n}장 있어"), 2·3 임무는 공통 문구
+        assert.match(T.block, id === 'm1' ? /가리지 않은 개인정보 사진이 \{n\}장 있어/ : /개인정보가 담긴 사진이 학습 자료에 들어가려 해/);
       }
       assert.ok((await page.locator('#screen-inspect').innerText()).includes(T.note), id + ' inspect note');
       // 그대로 제출 → 감독관이 막는다(어느 카드인지 말하지 않음), 승인 버튼 없음
       let s = await submitTry(page);
-      assert.ok(s.text.includes(T.block), id + ' block line');
+      assert.ok(s.text.includes(T.block.replace('{n}', '2')), id + ' block line');
       assert.equal(s.confirm, 0, id + ' no confirm while blocked');
       await page.locator('#btn-back').click();
       // 개인정보 아닌 카드를 가리기 → 안내만, 그대로

@@ -302,7 +302,7 @@ async function finishFromSenior(page) {
     assert.equal(await page.locator('#btn-next-mission').count(), 1, 'm2 chains to m3');
     const rec = await page.evaluate(() => DR.App.records.m2);
     assert.equal(rec.firstTry, false);
-    assert.deepEqual(rec.firstFails, [{ scene: 'S1', title: '음료 캔과 통조림 캔', kind: 'inconvenience' }]);
+    assert.deepEqual(rec.firstFails, [{ scene: 'S1', title: '음료 캔과 통조림 캔', kind: 'inconvenience', missing: ['S1_can_tin'] }]); // missing = 빠진 조합(2026-11-24, 1 임무 개념 질문이 씀)
     await page.locator('#btn-again').click();
     await page.locator('#screen-title').waitFor({ state: 'visible' });
     await page.locator('#btn-m2').click();

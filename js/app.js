@@ -190,11 +190,21 @@
     }
     App.state = { mission: save.mission, bag: save.bag, supplements: save.supplements, firstTry: save.firstTry,
       seed: save.seed === undefined ? seedFor(m) : save.seed, record: null, needRevealed: save.needRevealed, newIds: save.newIds, firstFails: save.firstFails || [], named: save.named || [], lost: save.lost || 0,
-      peer: save.peer || 'none', peerPending: !!save.peerPending, showdownPassed: !!save.showdownPassed, privCaught: save.privCaught || [], firstGrade: save.firstGrade || null };
+      peer: save.peer || 'none', peerPending: !!save.peerPending, showdownPassed: !!save.showdownPassed, privCaught: save.privCaught || [], firstGrade: save.firstGrade || null,
+      passed: Array.isArray(save.passed) ? save.passed : undefined }; // 없으면 키 없음 그대로(저장 모양 유지) — 결과 때 passedOf가 기록으로 짐작
     if (save.screen === 'briefing') { if (save.mission === 'tutorial') tutorialBriefing(); else missionBriefing(m); }
     else if (save.screen === 'inspect') review(m);
     else if (save.screen === 'result') judgeAndShow(m);
     else prepSupplement(m, DR.Judge.judge(m, App.state.bag, DR.config, { named: App.state.named }));
+  }
+
+  // 바로 앞 제출에서 통과한 장면 id(저장 선택 필드 passed — 플레이테스트 2026-11-24 P0-2: 다시 낸 결과에서 이미 통과했던 장면의 학생 대사를 되풀이하지 않게).
+  //   없는 옛 저장: 보충을 한 번이라도 했으면 첫 제출에서 놓치지 않은 장면(firstFails 밖), 아니면 아직 제출 전이라 없음
+  function passedOf(m, save) {
+    if (Array.isArray(save.passed)) return save.passed.slice();
+    if (!save.supplements || save.firstTry === null || save.firstTry === undefined) return [];
+    var missed = (save.firstFails || []).map(function (f) { return f.scene; });
+    return m.scenes.map(function (s) { return s.id; }).filter(function (id) { return missed.indexOf(id) < 0; });
   }
 
   // 달리기 뒤: 검수 → 감독관 → 결과
@@ -209,7 +219,7 @@
   function askSupervisor(m) {
     // 목적 밖 개인정보 카드를 처리하지 않았으면 감독관이 막는다(설계 2026-11-08 ①) — 장면 판정과는 따로
     var pc = DR.Privacy.check(m, App.state.bag), T = {};
-    ['blockMustRemove', 'blockMustRemove2', 'blockUnhandled', 'blockUnhandled2', 'blockMore', 'blockMoreRemoved', 'blockLook'].forEach(function (k) { T[k] = DR.Privacy.text(m, k); }); // 임무별 문구(4 임무 = 답안지·학생 이름)
+    ['blockMustRemove', 'blockMustRemove2', 'blockUnhandled', 'blockUnhandled2', 'blockMore', 'blockMoreRemoved', 'blockLook', 'blockLookCard'].forEach(function (k) { T[k] = DR.Privacy.text(m, k); }); // 임무별 문구(4 임무 = 답안지·학생 이름)
     if (!pc.ok) {
       // 일부만 가리고 다시 냈으면 같은 말을 되풀이하지 않고 남은 장 수와 **어느 종류인지**(남은 카드에 붙은 이름표 — '스마트폰')를 말한다. 어느 카드인지는 여전히 말하지 않는다.
       //   종류를 듣고도 그대로 다시 냈으면(App.state.privTold — 저장하지 않는 값) 검수로 돌아갈 때 그 종류 카드의 테두리를 잠깐 밝힌다(플레이테스트 2026-11-12)
@@ -225,25 +235,35 @@
         if (App.state.privTold) look = kinds;
         App.state.privTold = true;
       }
-      var first = typed ? (pc.handled > 0 ? T.blockMore : T.blockMoreRemoved).replace('{n}', pc.open).replace('{kind}', kindText) : T.blockUnhandled;
-      var second = look ? T.blockLook.replace('{kind}', kindText) : T.blockUnhandled2;
+      // 첫 줄의 {n} = 아직 손보지 않은 장 수(임무 문구에 {n}이 있을 때만 — 1 임무 "가리지 않은 개인정보 사진이 n장 있어", 플레이테스트 2026-11-24 P1-3)
+      var first = (typed ? (pc.handled > 0 ? T.blockMore : T.blockMoreRemoved).replace('{kind}', kindText) : T.blockUnhandled).replace('{n}', pc.open);
+      // 같은 이유로 두 번째(이후) 보류되면 그 카드 자체에 테두리(임무 privacy.lookCards — 1 임무). 첫 보류에는 스스로 찾게 둔다. 저장하지 않는 값(privBlock)
+      var again = App.state.privBlock && App.state.privBlock.reason === pc.reason ? App.state.privBlock.n + 1 : 1;
+      App.state.privBlock = { reason: pc.reason, n: again };
+      var cardsLook = m.privacy && m.privacy.lookCards && again >= 2 ? DR.Privacy.openCards(m, App.state.bag).map(function (c) { return c.id; }) : null;
+      if (cardsLook && cardsLook.length) look = { ids: cardsLook };
+      var second = cardsLook && cardsLook.length ? T.blockLookCard : look ? T.blockLook.replace('{kind}', kindText) : T.blockUnhandled2;
       var lines = pc.reason === 'mustRemove' ? [T.blockMustRemove, T.blockMustRemove2] : [first, second];
       DR.UI.supervisorBlock(lines.map(function (t, i) { return { who: 'supervisor', text: t, face: i ? 'explain' : 'worried' }; }), function () { review(m, look); });
       return;
     }
-    App.state.privTold = false; App.state.privOpenLast = 0;
-    DR.UI.supervisor(m.story.supervisorQuestion, function () { review(m); }, function () { judgeAndShow(m); });
+    App.state.privTold = false; App.state.privOpenLast = 0; App.state.privBlock = null;
+    DR.UI.supervisor(m.story.supervisorQuestion, function () { review(m); }, function () { judgeAndShow(m); }, m.supervisorRecap ? { mission: m, bag: App.state.bag } : null);
   }
 
   // named = 앞선 결과에서 오염 원인으로 이름이 나온 것 — 아직 가방에 남아 있으면 그 장면은 통과하지 않는다(DR.Judge)
   function judgeAndShow(m) {
+    // 결과 화면은 '바로 앞 제출에서 통과한 장면'을 알아야 한다(그 장면은 학생 대사 대신 '지난번 제출 때 이미 떴다'). 이번 결과를 다 본 뒤에 이번 통과로 바꾼다
+    //   — 'result'에서 이어 하면 같은 판정·같은 대사가 다시 나오게(체크포인트는 바꾸기 전 값). 첫 제출(보충 0번)은 없음
+    var passedBefore = passedOf(m, App.state);
     var r = DR.Judge.judge(m, App.state.bag, DR.config, { named: App.state.named || [] });
     App.lastJudge = r;
     if (App.state.firstTry === null) {
       App.state.firstTry = r.allPass;
       // 첫 판에 놓친 장면(3 임무 정체 공개가 '누구나 하는 실수'의 예로 읽는다)
       App.state.firstFails = r.scenes.filter(function (s) { return !s.pass; }).map(function (s) {
-        return { scene: s.id, title: m.scenes.filter(function (x) { return x.id === s.id; })[0].title, kind: s.failKind };
+        // missing = 그 장면에서 빠진 조합(선택 필드 — 챕터 끝 개념 질문이 첫 실패 조합으로 문장을 만든다, DR.ResultLine.conceptFor). 옛 기록엔 없음
+        return { scene: s.id, title: m.scenes.filter(function (x) { return x.id === s.id; })[0].title, kind: s.failKind, missing: (s.missing || []).slice() };
       });
       // 4 임무: 첫 판정의 채점 시연 결과 + 첫 가방 — 임무 완료 화면에서 같은 답안지로 전후를 견준다(교사 피드백 2026-11-09, 저장 선택 필드)
       if (m.grading) App.state.firstGrade = DR.GradeCompare.snapshot(m, r, App.state.bag);
@@ -255,10 +275,11 @@
     r.scenes.forEach(function (s) { (s.contaminated || []).forEach(function (src) { if (App.state.named.indexOf(src) < 0) App.state.named.push(src); }); });
     function showResult() {
       DR.UI.result(m, r, function () {
+        App.state.passed = r.scenes.filter(function (s) { return s.pass; }).map(function (s) { return s.id; });
         // 4 임무: 장면 결과 바로 뒤 결판(선배의 옛 답안) — 한 번 읽으면 다시 하지 않는다
         if (m.showdownScene && !App.state.showdownPassed) showdown(m, r);
         else afterResult(m, r);
-      });
+      }, { passedBefore: passedBefore });
     }
     // 2 임무: 장면별 결과 전에 컨베이어 실제 분류(spec §5.5). 1 임무 결과는 그대로
     if (m.conveyor) DR.UI.conveyor(m, r, showResult);

@@ -26,6 +26,10 @@
     ],
     labelOptions: [],
     legendNote: '카드에는 물건 종류만 적혀 있다. 어떤 모습인지는 사진을 보자.',
+    // 도움말(ui-common help, 플레이테스트 2026-11-24 P2-5): 판정 방식 문장 · 개인정보 한 줄
+    help: { judge: '브리핑에 나온 물건마다 비슷한 사진이 충분히 있어야 AI가 알아봐요.', privacy: '검수에서 카드를 눌러 크게 본 뒤 [가리기]를 눌러요.' },
+    // 승인 전 화면에 가방 요약(장면별 개수, 필요 장수는 첫 결과 뒤부터) + [브리핑 사진 다시 보기](ui-inspect supervisor, P2-3)
+    supervisorRecap: true,
     cardTypes: {
       umbrella_open:   { label: 'umbrella', icons: ['umbrella'], name: '펼친 우산', art: { photo: 'umbrella-open' } },
       umbrella_folded: { label: 'umbrella', icons: ['umbrella'], name: '접힌 우산', art: { photo: 'umbrella-folded' }, rare: true },
@@ -38,6 +42,13 @@
     // wallet-id = 닫힌 지갑의 투명 카드 칸으로 신분증이 보이는 사진(2026-11-08 Codex 다시 그림) → 닫힌 지갑 종류로 센다
     privacy: {
       on: true,
+      // 승인 보류(플레이테스트 2026-11-24 P1-3): 첫 줄에 남은 장 수({n}, app.js askSupervisor가 채움). 같은 이유로 두 번째 보류되면(lookCards)
+      //   검수에서 아직 손보지 않은 그 카드에 테두리 — 첫 보류에는 스스로 찾게 둔다. [가리기] 버튼은 그대로 모든 카드에
+      lookCards: true,
+      text: {
+        blockUnhandled: '잠깐, 가리지 않은 개인정보 사진이 {n}장 있어.',
+        blockLookCard: '검수로 돌아가면 그 사진 테두리를 밝혀 둘게. 눌러서 가려 줘.'
+      },
       cards: [
         { id: 'p_wallet_id', key: 'wallet_closed', fix: 'mask', at: 0.5, what: '신분증', art: { photo: 'wallet-id' },
           mask: [{ x: 0.24, y: 0.27, w: 0.55, h: 0.35, look: 'bar' }] },
@@ -102,26 +113,33 @@
       choices: [
         { id: 'consent', text: '주인들에게 먼저 동의를 받고 보낸다', short: '동의 받고 보내기',
           feedback: '동의를 묻는 문자도 결국 그 번호를 원래 목적과 다르게 쓰는 일이야. 물건을 돌려주는 일과 상관없는 부탁이라면 거절이 가장 안전해.' },
-        { id: 'refuse', best: true, text: '거절한다. 연락처는 물건을 돌려주려고 받은 거야', short: '거절',
-          feedback: '맞아. 모은 목적 안에서만 쓰는 게 원칙이야.' },
+        // 선택지 글은 '거절한다'만 — 이유는 고른 뒤 피드백에서(플레이테스트 2026-11-24 P2-2: 이유가 붙은 선택지 하나만 길어 정답이 티 났다)
+        { id: 'refuse', best: true, text: '거절한다', short: '거절',
+          feedback: '맞아. 연락처는 물건을 돌려주려고 받은 거야. 모은 목적 안에서만 쓰는 게 원칙이야.' },
         // id 'erase'는 그대로 둔다(저장된 처음·마지막 선택 값 — 구조 유지). 글만 바꿈(플레이테스트 2026-11-12: '연락처를 지우고 보낸다'는 답이 될 수 없는 선택지였다)
         { id: 'erase', text: '이미 받은 연락처니까 그냥 나눠 준다', short: '그냥 나눠 주기',
           feedback: '연락처는 물건을 돌려주려고 받은 거야. 다른 일에 쓰면, 그 사람은 내 번호가 어디로 갔는지 모르게 돼.' }
       ],
       concept: {
+        // 첫 제출에서 놓친 장면이 없을 때의 질문. 놓친 조합이 있으면 fromFail 틀로 그 조합 이름을 넣는다(DR.ResultLine.conceptFor —
+        //   기록 firstFails의 첫 실패 조합, 플레이테스트 2026-11-24 P0-3). 선택지 id·정답은 같고 글만 바뀐다
         question: '접힌 우산 사진을 모으지 않으면, AI는 접힌 모습의 우산을 어떻게 할까?',
+        fromFail: {
+          question: '{what:을} 모으지 않으면, AI는 {item:을} 어떻게 할까?',
+          choices: { c: '사진을 많이 모으면 {item}도 저절로 알아보게 된다' }
+        },
         choices: [
           { id: 'a', correct: true, text: '알아보지 못한다', feedback: '맞아. AI는 자료에 있던 모습만 알아봐. 빠진 모습은 분류 보류로 남아.' },
           { id: 'b', text: '비슷하니까 알아서 알아본다', feedback: '아니야. AI는 본 적 없는 모습을 짐작하지 못해. 그래서 여러 모습을 골고루 모아야 해.' },
           { id: 'c', text: '사진을 많이 모으면 접힌 모습도 저절로 알게 된다', feedback: '수거봇의 3,000장처럼 많아도 같은 모습만 있으면 소용없어. 빠진 모습을 넣어야 알아봐.' }
         ]
       },
-      frame: '이 AI를 위해 데이터를 모을 때 나는 ___을 꼭 확인하겠다. 왜냐하면 ___.'
+      frame: '이 AI를 위해 데이터를 모을 때 나는 ___을(를) 꼭 확인하겠다. 왜냐하면 ___.'
     },
     story: {
       // introBg·outroBg = 도입·마무리 대화 내내 대화창 뒤에 까는 장면 그림(app.js withBg가 줄마다 붙임 — 줄에 bg가 따로 있으면 그 줄 것이 우선)
       //   분실물 센터: 가운데 검색 모니터(펼친 우산만)·선반의 접힌 분홍 우산, 오른쪽 학생
-      //   마무리 대화 = 해결된 장면(같은 방, 모니터에 접힌 분홍 우산 칸이 뜨고 학생이 웃으며 가리킴 — 2026-11-11). 도입 그림을 그대로 깔면 "이제 우산 칸에 떠요!"와 반대가 된다
+      //   마무리 대화 = 해결된 장면(같은 방, 모니터에 접힌 분홍 우산 칸이 뜨고 학생이 웃으며 가리킴 — 2026-11-11). 도입 그림을 그대로 깔면 결과 화면의 "제 우산이 떴어요!"와 반대가 된다
       introBg: 'assets/story/m1-lostfound.webp',
       outroBg: 'assets/story/m1-lostfound-solved.webp',
       outroFailBg: 'assets/story/m1-lostfound.webp', // 끝내 통과하지 못한 판의 마무리 = 아직 목록에 안 뜨는 도입 장면 그대로(app.js runEnding)
@@ -140,8 +158,18 @@
       supervisorQuestion: '접수대에서 본 물건들, 하나씩 다 떠올려 봤어?',
       responsibility: '승인한 건 나니까, 나도 같이 책임질게.',
       conveyorIntro: { who: 'supervisor', text: '그럼, 접수대에서 실제로 돌려 보자.', face: 'explain' },
-      clientPass: [{ who: 'student', text: '이제 우산 칸에 떠요!' }],
-      clientFail: [{ who: 'student', text: '아직 목록에 안 뜨는 물건이 있어요. 보관함에는 있는데…' }],
+      // 학생 반응 = 장면마다 그 장면 결과에 맞는 한 줄(DR.ResultLine.sceneClient, 플레이테스트 2026-11-24 P0-1). 임무 전체 clientPass·clientFail은 안 씀 —
+      //   전엔 마지막(스마트폰) 장면에 "이제 우산 칸에 떠요!"가 붙어, 첫 제출에서 이미 통과한 우산을 보충 달리기가 살린 것처럼 읽혔다.
+      //   앞선 제출에서 이미 통과한 장면은 대사 없이 sceneKept 한 줄(같은 기쁨을 다시 말하지 않게)
+      sceneClient: {
+        S1: { pass: [{ who: 'student', text: '제 우산이 떴어요!' }],
+              fail: [{ who: 'student', text: '제 우산은 아직 목록에 없어요. 보관함에는 있는데…', face: 'worried' }] },
+        S2: { pass: [{ who: 'student', text: '지갑은 목록에 다 떠요. 잃어버린 사람이 찾으러 오면 되겠어요.' }],
+              fail: [{ who: 'student', text: '지갑 하나가 아직 목록에 안 떠요. 보관함에는 있는데…', face: 'worried' }] },
+        S3: { pass: [{ who: 'student', text: '스마트폰은 목록에 다 떠요. 주인이 금방 찾겠어요.' }],
+              fail: [{ who: 'student', text: '스마트폰 하나가 아직 목록에 안 떠요. 보관함에는 있는데…', face: 'worried' }] }
+      },
+      sceneKept: '이 물건은 지난번 제출 때 이미 목록에 떴다.',
       senior: [
         { who: 'senior', text: '첫날치고 나쁘지 않네.', face: 'happy' },
         { who: 'senior', text: '근데 AI 너무 믿지는 마. AI는 네가 준 것 이상은 절대 몰라.', face: 'explain' }

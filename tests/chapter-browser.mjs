@@ -63,7 +63,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await page.locator('#btn-ch-next').click();
     // 생각 쓰기: 문장 틀, 비워도 넘어감, 입력마다 저장
     assert.equal(await ch.getAttribute('data-step'), '3');
-    assert.match(await ch.innerText(), /이 AI를 위해 데이터를 모을 때 나는 ___을 꼭 확인하겠다/);
+    assert.match(await ch.innerText(), /이 AI를 위해 데이터를 모을 때 나는 ___을\(를\) 꼭 확인하겠다/);
     assert.equal(await page.locator('#btn-ch-done').isDisabled(), false, 'empty is fine');
     await page.locator('#ch-note').fill('여러 모습을 골고루 모았는지');
     rec = await chapterRec(page, 'm1');
@@ -79,7 +79,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await page.locator('#screen-outro').waitFor({ state: 'visible' });
     const sum = await page.locator('#outro-summary').innerText();
     assert.match(sum, /다른 용도 요청: 거절 \(처음엔 동의 받고 보내기\)/);
-    assert.match(sum, /개념 질문: 맞힘/);
+    assert.match(sum, /개념 질문: 다시 골라 맞힘/); // b → a(2026-11-24 P2-1: 틀렸다가 다시 맞히면 교사가 알 수 있게)
     assert.match(sum, /내 생각: 여러 모습을 골고루 모았는지/);
     if (w === 1280) await page.screenshot({ path: shotPath('chapter-outro-1280'), fullPage: true });
 

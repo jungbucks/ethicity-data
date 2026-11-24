@@ -61,7 +61,10 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 375, height: 812 
     await page.locator('#screen-result .result-scene').waitFor({ timeout: 40000 });
     for (let i = 0; i < 3; i++) {
       assert.equal(await page.locator('#screen-result .result-scene').getAttribute('data-outcome'), 'pass', 'scene ' + i);
-      if (i === 2) assert.match(await page.locator('#screen-result').innerText(), /이제 우산 칸에 떠요/);
+      // 장면별 학생 반응(2026-11-24): 이번에 처음 통과한 우산 = 그 장면에서 "제 우산이 떴어요!", 첫 제출에서 이미 통과한 스마트폰 = 대사 없이 '지난번 제출 때 이미'
+      const rt = await page.locator('#screen-result').innerText();
+      if (i === 0) assert.match(rt, /제 우산이 떴어요!/);
+      if (i === 2) { assert.match(rt, /지난번 제출 때 이미 목록에 떴다/); assert.doesNotMatch(rt, /우산/); }
       await page.locator('#btn-next').click();
     }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);

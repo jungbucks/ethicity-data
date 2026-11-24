@@ -134,10 +134,11 @@
     }
     fly.t += dt;
     var stage = box.getBoundingClientRect(), r = runner.getBoundingClientRect();
-    var tx = r.left - stage.left + r.width * 0.55, ty = r.top - stage.top + r.height * 0.45;
-    var sx = stage.width + 40, sy = ty - r.height * 0.5;
+    // 받는 자리 = 주인공 허리·손 높이(캔버스 높이 72%) — 45%(머리 높이)였을 때 봇 쪽에서 날아온 카드가 주인공 얼굴을 가렸다(플레이테스트 2026-11-24 P2-7)
+    var tx = r.left - stage.left + r.width * 0.55, ty = r.top - stage.top + r.height * 0.72;
+    var sx = stage.width + 40, sy = ty - r.height * 0.04; // 들어오는 길도 머리 높이보다 아래로(거의 수평, 낮은 호)
     var k = Math.min(1, fly.t / 0.8), e = 1 - (1 - k) * (1 - k);
-    var x = sx + (tx - sx) * e, y = sy + (ty - sy) * e - Math.sin(k * Math.PI) * 40;
+    var x = sx + (tx - sx) * e, y = sy + (ty - sy) * e - Math.sin(k * Math.PI) * 10;
     var s = k < 1 ? 1 : Math.max(0, 1 - (fly.t - 0.8) / 0.25);
     fly.el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) rotate(' + (-12 + 24 * k).toFixed(1) + 'deg) scale(' + s.toFixed(2) + ')';
     if (fly.t > 1.05) {

@@ -185,19 +185,26 @@
     return el('div', { class: 'brief-sample-box' }, [el('h2', { text: '이번 시험 실제 답안 샘플' }), el('p', { class: 'note', text: '채점 AI는 이런 답안을 모두 읽어야 한다.' }), row]);
   }
 
-  function briefing(mission, done, extraLine) {
-    var screen = document.getElementById('screen-briefing');
+  // 브리핑 장면 카드 묶음 — 브리핑 화면과 승인 전 [브리핑 사진 다시 보기](ui-inspect supervisor)가 같이 쓴다
+  function briefScenes(mission) {
     var A = root.DR.CardArt;
-    screen.innerHTML = '';
     var scenes = el('div', { class: 'brief-scenes' });
     sceneOrder(mission).forEach(function (s) {
       // 장면 카드 그림: 임무 데이터에 그림 파일(art.img)이 있으면 그것(연습 '보호소 입양 안내'), 못 읽으면·없으면 Canvas 장면 그림.
       //   파일은 <img>로 바로 보여 준다(캔버스에 그리지 않음 → 더블클릭 file://에서도 그대로)
-      var file = s.art && s.art.img, canvasUrl = function () { return A.scene(mission, s.id, 'neutral', 360).toDataURL(); };
-      var img = el('img', { src: file || canvasUrl(), alt: s.title });
+      //   Canvas 그림이 가로로 긴 것(1 임무 분실물 사진 두 장 — 플레이테스트 2026-11-24 P1-1)은 정사각형으로 자르지 않는다(.is-wide)
+      var file = s.art && s.art.img, cv = file ? null : A.scene(mission, s.id, 'neutral', 360), canvasUrl = function () { return A.scene(mission, s.id, 'neutral', 360).toDataURL(); };
+      var img = el('img', { src: file || cv.toDataURL(), alt: s.title, class: cv && cv.width !== cv.height ? 'is-wide' : '' });
       if (file) img.onerror = function () { img.onerror = null; img.src = canvasUrl(); };
       scenes.appendChild(el('figure', { class: 'brief-scene', 'data-scene': s.id, 'data-emphasis': s.emphasis || 'normal' }, [img, el('figcaption', { text: s.title })]));
     });
+    return scenes;
+  }
+
+  function briefing(mission, done, extraLine) {
+    var screen = document.getElementById('screen-briefing');
+    screen.innerHTML = '';
+    var scenes = briefScenes(mission);
     var run = el('button', { id: 'btn-run', class: 'btn btn-primary', type: 'button', text: '달리기 시작' });
     run.addEventListener('click', function () { root.DR.Sfx.unlock(); root.DR.Sfx.play('ui'); done(); });
     screen.appendChild(el('div', { class: 'page' }, [
@@ -298,6 +305,7 @@
   root.DR.UI.line = line;
   root.DR.UI.dialogue = dialogue;
   root.DR.UI.briefing = briefing;
+  root.DR.UI.briefScenes = briefScenes;
   root.DR.UI.tutorialGoal = tutorialGoal;
   root.DR.UI.outro = outro;
 })(window);

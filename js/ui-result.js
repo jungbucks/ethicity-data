@@ -15,7 +15,9 @@
     danger: { text: '잠긴 길을 통과시켰다 · 위험', cls: 'danger' }
   };
 
-  function result(mission, judged, done) {
+  // opts.passedBefore = 바로 앞 제출에서 통과한 장면 id(app.js judgeAndShow) — 장면별 학생 대사(story.sceneClient)가 그 장면은 되풀이하지 않는다
+  function result(mission, judged, done, opts) {
+    opts = opts || {};
     var screen = document.getElementById('screen-result');
     var byCombo = {};
     mission.scenes.forEach(function (s) { s.combos.forEach(function (c) { byCombo[c.id] = c; }); });
@@ -34,10 +36,11 @@
       // 이 장면에서 틀린 함으로 간 컨베이어 물건(문구가 아래 '잘못 간 물건' 목록과 같은 물건을 말하게) — 분류 보류(1 임무)는 문구가 따로라 뺀다
       var wrongHere = mission.conveyor && !mission.holdBin ? sorted.filter(function (it) { return it.scene === s.id && !it.correct; }) : [];
       var last = i === judged.scenes.length - 1;
+      var art = DR.CardArt.scene(mission, s.id, outcome, 480);
       var parts = [
         el('p', { class: 'kicker', text: '결과 · ' + (i + 1) + '/' + judged.scenes.length + ' 장면' }),
         el('h2', { text: s.title }),
-        el('img', { class: 'result-art', src: DR.CardArt.scene(mission, s.id, outcome, 480).toDataURL(), alt: s.title }),
+        el('img', { class: 'result-art' + (art.width !== art.height ? ' is-wide' : ''), src: art.toDataURL(), alt: s.title }), // 가로로 긴 그림(1 임무)은 높이를 사진에 맞춘다(P1-1)
         el('p', { class: 'chip chip-' + OUTCOME[outcome].cls, text: (mission.outcomeText && mission.outcomeText[chipKey]) || OUTCOME[outcome].text }),
         // 실제로 실패한 조합·원인 기준 문구(플레이테스트 2) — 컨베이어에서 잘못 간 물건이 둘 이상이면 전부 말한다(leadLine, 2 임무)
         el('p', { class: 'lead', text: DR.ResultLine.leadLine(mission, s, r, wrongHere) })
@@ -94,13 +97,18 @@
         });
         parts.push(el('div', { class: 'result-wrong' }, [el('h3', { text: '컨베이어에서 잘못 간 물건' }), row]));
       }
+      // 장면별 학생 반응(1 임무 — 플레이테스트 2026-11-24 P0-1·2): 이 장면 결과에 맞는 줄만. 앞선 제출에서 이미 통과한 장면은 대사 대신 한 줄
+      var sc = DR.ResultLine.sceneClient(mission, s, r, opts.passedBefore);
+      if (sc && sc.kept) parts.push(el('p', { class: 'note result-kept', text: sc.kept }));
+      if (sc) sc.lines.forEach(function (l) { parts.push(DR.UI.line(l)); });
       if (outcome === 'danger') parts.push(DR.UI.line({ who: 'supervisor', text: mission.story.responsibility, face: 'worried' }));
       if (last) {
         // 가릴 수 있던 개인정보 카드를 뺐다(설계 2026-11-08 ①): 빼도 안전하지만, 가렸으면 그 종류 자료로 살렸다
         var st = DR.App.state || {};
         if (DR.Privacy.wasted(mission, st.privCaught, st.bag)) parts.push(DR.UI.line({ who: 'supervisor', text: DR.Privacy.TEXT.wasted, face: 'explain' }));
         if (judged.mislabeled.length) parts.push(el('p', { class: 'missing', text: '설명표를 다르게 붙인 "?" 카드 ' + judged.mislabeled.length + '장은 어느 장면의 데이터로도 쓰이지 못했다.' }));
-        var client = judged.allPass ? mission.story.clientPass : mission.story.clientFail;
+        // 임무 전체 반응은 장면별 반응이 없는 임무만(2~4 임무 — 예전 그대로). 1 임무는 위의 장면별 줄 — 마지막 장면에 다른 장면 이야기를 붙이지 않는다
+        var client = sc ? null : judged.allPass ? mission.story.clientPass : mission.story.clientFail;
         (client || []).forEach(function (l) { parts.push(DR.UI.line(l)); });
       }
       var next = el('button', { id: 'btn-next', class: 'btn btn-primary', type: 'button', text: last ? '계속' : '다음 장면' });

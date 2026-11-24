@@ -64,7 +64,7 @@ const artBand = (page, sel) => page.evaluate((s) => new Promise((res) => {
     // 왼쪽 사진을 지나는 세로줄(x 27%)에서 바탕이 아닌 첫·마지막 줄
     let first = -1, last = -1;
     for (let y = 0; y < 200; y++) if (!same(px(0.27, y / 200), bg)) { if (first < 0) first = y; last = y; }
-    res({ bg, bottom: px(0.5, 0.9), bottomSame: same(px(0.5, 0.9), bg) && same(px(0.1, 0.97), bg) && same(px(0.9, 0.85), bg), top: first / 200, bottomGap: (199 - last) / 200 });
+    res({ aspect: im.naturalHeight / im.naturalWidth, bg, bottom: px(0.5, 0.9), bottomSame: same(px(0.5, 0.9), bg) && same(px(0.1, 0.97), bg) && same(px(0.9, 0.95), bg), top: first / 200, bottomGap: (199 - last) / 200 });
   };
   if (im.complete && im.naturalWidth) run(); else im.onload = run;
 }), sel);
@@ -222,7 +222,8 @@ if (want('P')) {
     for (const sid of ['S1', 'S2', 'S3']) {
       const a = await artBand(page, `#screen-briefing .brief-scene[data-scene="${sid}"] img`);
       assert.ok(a.bottomSame, sid + ' briefing card: no floor band ' + JSON.stringify(a));
-      assert.ok(Math.abs(a.top - a.bottomGap) < 0.02 && a.top > 0.2 && a.top < 0.35, sid + ' photos vertically centred ' + JSON.stringify(a));
+      // 2026-11-24 P1-1: 그림 높이를 사진에 맞춤(가로 그림, 높이 = 폭 × 0.56) → 위아래 여백이 좁고 같다
+      assert.ok(Math.abs(a.top - a.bottomGap) < 0.02 && a.top > 0.05 && a.top < 0.15 && Math.abs(a.aspect - 0.56) < 0.01, sid + ' photos vertically centred, art fitted to the photos ' + JSON.stringify(a));
     }
     await noOverflow(page, 'm1 briefing');
     await page.screenshot({ path: shotPath('playtest2-m1-briefing-1280') });
@@ -252,7 +253,7 @@ if (want('P')) {
 
     // 3-a·b) 그대로 제출 → 막힘(종류 말 안 함) → 지갑만 가림 → "스마트폰 사진 중에 아직 1장 더" → 그대로 다시 → 테두리 안내 → 검수에서 스마트폰 카드 테두리
     let s = await submitTry(page);
-    assert.match(s.text, /잠깐, 개인정보가 담긴 사진이 학습 자료에 들어가려 해\./);
+    assert.match(s.text, /잠깐, 가리지 않은 개인정보 사진이 2장 있어\./); // 2026-11-24 P1-3: 남은 장 수
     assert.doesNotMatch(s.text, /스마트폰|지갑/, 'first block names no kind');
     assert.equal(s.confirm, 0);
     await page.locator('#btn-back').click();
@@ -265,26 +266,18 @@ if (want('P')) {
     await page.keyboard.press('Escape');
     s = await submitTry(page);
     assert.ok(s.text.includes('잘 가린 사진도 있어. 개인정보가 담긴 사진이 스마트폰 사진 중에 아직 1장 더 있어.'), 'kind hint: ' + s.text);
-    assert.ok(s.text.includes('이대로는 승인 못 해. 검수에서 다시 살펴봐.'));
+    // 2026-11-24 P1-3: 같은 이유로 두 번째 보류 = 아직 손보지 않은 그 카드에 테두리(1 임무 privacy.lookCards — 전엔 세 번째에 그 종류 카드 전부를 2.6초)
+    assert.ok(s.text.includes('검수로 돌아가면 그 사진 테두리를 밝혀 둘게. 눌러서 가려 줘.'), 'look line: ' + s.text);
     assert.equal(s.confirm, 0);
     await page.screenshot({ path: shotPath('playtest2-m1-block-kind-1280') });
     await page.locator('#btn-back').click();
-    assert.equal(await page.locator('#inspect-grid .look-here').count(), 0, 'no highlight after the first kind hint');
-    s = await submitTry(page);
-    assert.ok(s.text.includes('잘 가린 사진도 있어. 개인정보가 담긴 사진이 스마트폰 사진 중에 아직 1장 더 있어.'));
-    assert.ok(s.text.includes('검수로 돌아가면 스마트폰 사진 테두리를 잠깐 밝혀 둘게. 그 안에서 찾아봐.'), 'look line: ' + s.text);
-    await page.locator('#btn-back').click();
     const look = await page.evaluate(() => {
-      const m = DR.Missions.m1, cells = [...document.querySelectorAll('#inspect-grid .bag-card')];
-      const lab = (cell) => { const c = DR.App.state.bag.find((x) => String(x.id) === cell.dataset.id); return DR.Cards.currentLabel(m, c); };
-      const on = cells.filter((c) => c.classList.contains('look-here'));
-      return { on: on.length, labels: [...new Set(on.map(lab))], phones: cells.filter((c) => lab(c) === 'phone').length, border: on.length ? getComputedStyle(on[0]).borderTopColor : '', anim: on.length ? getComputedStyle(on[0]).animationName : '' };
+      const on = [...document.querySelectorAll('#inspect-grid .bag-card.look-card')];
+      return { ids: on.map((c) => c.dataset.id), border: on.length ? getComputedStyle(on[0]).borderTopColor : '', anim: on.length ? getComputedStyle(on[0]).animationName : '' };
     });
-    assert.deepEqual(look.labels, ['phone'], 'only phone cards are outlined ' + JSON.stringify(look));
-    assert.equal(look.on, look.phones); assert.equal(look.on, 7, 'all phone cards (front 3 + back 3 + the private one), not just the one');
+    assert.deepEqual(look.ids, [String(ids.p_phone_msg)], 'only the private phone card that is still open ' + JSON.stringify(look));
     assert.equal(look.border, 'rgb(255, 210, 74)'); assert.equal(look.anim, 'none', 'no animation');
     await page.screenshot({ path: shotPath('playtest2-m1-look-1280') });
-    await page.waitForFunction(() => !document.querySelector('#inspect-grid .look-here'), null, { timeout: 6000 });
     assert.equal(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).privTold, SAVE), undefined, 'privTold is not saved (save structure unchanged)');
 
     // 3-c) 크게 보기에서 빼기 = 격자의 빼기와 같은 동작(되돌리기 포함, 바로 저장)
@@ -342,14 +335,14 @@ if (want('P')) {
     await page.locator('#screen-chapter').waitFor({ state: 'visible' });
     const choice = async (cls, id) => { await page.locator(`.${cls}[data-choice="${id}"]`).click(); };
     assert.match(await page.locator('#screen-chapter').innerText(), /○○마트 마케팅팀/);
-    assert.deepEqual(await page.locator('.ch-choice span:not(.ch-mark)').allInnerTexts(), ['주인들에게 먼저 동의를 받고 보낸다', '거절한다. 연락처는 물건을 돌려주려고 받은 거야', '이미 받은 연락처니까 그냥 나눠 준다']);
+    assert.deepEqual(await page.locator('.ch-choice span:not(.ch-mark)').allInnerTexts(), ['주인들에게 먼저 동의를 받고 보낸다', '거절한다', '이미 받은 연락처니까 그냥 나눠 준다'] /* 2026-11-24 P2-2 */);
     await choice('ch-choice', 'erase');
     assert.equal(await page.locator('#ch-feedback').innerText(), '연락처는 물건을 돌려주려고 받은 거야. 다른 일에 쓰면, 그 사람은 내 번호가 어디로 갔는지 모르게 돼.');
     await page.screenshot({ path: shotPath('playtest2-chapter-request-1280'), fullPage: true });
     await choice('ch-choice', 'consent');
     assert.equal(await page.locator('#ch-feedback').innerText(), '동의를 묻는 문자도 결국 그 번호를 원래 목적과 다르게 쓰는 일이야. 물건을 돌려주는 일과 상관없는 부탁이라면 거절이 가장 안전해.');
     await choice('ch-choice', 'refuse');
-    assert.equal(await page.locator('#ch-feedback').innerText(), '맞아. 모은 목적 안에서만 쓰는 게 원칙이야.');
+    assert.equal(await page.locator('#ch-feedback').innerText(), '맞아. 연락처는 물건을 돌려주려고 받은 거야. 모은 목적 안에서만 쓰는 게 원칙이야.'); // 이유는 피드백으로(2026-11-24 P2-2)
     assert.deepEqual(await page.evaluate(() => DR.Save.chapterOf(DR.Save.records(), 'm1').req), { first: 'erase', last: 'refuse' }, 'first/last still saved');
     await page.locator('#btn-ch-next').click();
     assert.match(await page.locator('.ch-question').innerText(), /접힌 우산 사진을 모으지 않으면, AI는 접힌 모습의 우산을 어떻게 할까\?/);

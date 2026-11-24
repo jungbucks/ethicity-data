@@ -132,6 +132,7 @@ body { overflow: hidden; word-break: keep-all; }
 .brief-scenes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 16px; align-items: start; }
 .brief-scene { margin: 0; background: var(--panel); border-radius: var(--r); padding: 8px; }
 .brief-scene img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; } /* 장면 카드 = 정사각형(Canvas 그림도, 그림 파일 art.img도) */
+.brief-scene img.is-wide { aspect-ratio: auto; } /* 1 임무 분실물 = 사진 두 장 높이에 맞춘 가로 그림(빈 위아래 없이 — 플레이테스트 2026-11-24 P1-1) */
 /* 4 임무 브리핑 답안 샘플(낱말판) — 375px에서 2×2, 넓으면 4칸 */
 .brief-samples { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .brief-sample { margin: 0; }
@@ -144,6 +145,9 @@ body { overflow: hidden; word-break: keep-all; }
 
 /* 결과 장면 그림: 화면 높이의 46%까지만(1280×800에서 480 → 368px) — 그림 아래 결과 문구가 첫 화면에서 주 버튼 막대에 가리지 않게(플레이테스트 2026-11-12). 좁은 화면은 폭 그대로 */
 .result-art { display: block; width: 100%; max-width: min(30rem, 46vh); border-radius: var(--r); }
+/* 가로로 긴 결과 그림(1 임무, 높이 = 폭 × 0.56): 높이가 화면의 약 22%(폭 40vh × 0.56)를 넘지 않게 — 1148×977에서 분류 보류 사진·설명·학생 대사가 [계속] 위에 다 보이게(P1-1) */
+.result-art.is-wide { max-width: min(30rem, 40vh); }
+.result-kept { margin: 8px 0 0; }
 
 /* 검수 · 보충 준비 */
 .notice { background: rgba(255,95,176,.14); border: 1px solid var(--pink); border-radius: 12px; padding: 10px 14px; }
@@ -156,7 +160,9 @@ body { overflow: hidden; word-break: keep-all; }
 .bag-card.ambiguous { border-color: var(--pink); }
 .bag-card.undecided { box-shadow: 0 0 0 3px rgba(255,95,176,.35); }
 .bag-open { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
-.bag-open > img { display: block; width: 100%; image-rendering: pixelated; border-radius: 6px; }
+.bag-open > img { display: block; width: 100%; image-rendering: auto; border-radius: 6px; }
+/* 사진 카드 썸네일 = 부드럽게(image-rendering: auto — 플레이테스트 2026-11-24 P1-4, 가장자리 계단 없이). Canvas 그림 카드의 픽셀 썸네일만 pixelated(.thumb-pixel, ui-inspect thumbImg) */
+.bag-open > img.thumb-pixel, .scene-thumbs img.thumb-pixel, .kind-pick-card img.thumb-pixel { image-rendering: pixelated; }
 .bag-icons { display: flex; gap: 4px; margin-top: 4px; }
 .bag-icons img { width: 22px; height: 22px; }
 .bag-state { display: block; font-size: 12px; color: var(--pink); margin-top: 2px; }
@@ -165,7 +171,7 @@ body { overflow: hidden; word-break: keep-all; }
 .scene-sum { margin: 0 0 16px; }
 .scene-sum h3 { font-size: 16px; margin: 0 0 8px; color: var(--ink-2); }
 .scene-thumbs { display: flex; flex-wrap: wrap; gap: 4px; min-height: 40px; }
-.scene-thumbs img { width: 40px; height: 40px; image-rendering: pixelated; border-radius: 4px; }
+.scene-thumbs img { width: 40px; height: 40px; image-rendering: auto; border-radius: 4px; }
 .scene-thumbs .empty { color: var(--ink-2); font-size: 14px; }
 .zoom { position: fixed; inset: 0; z-index: 10; background: rgba(8,5,24,.8); display: grid; place-items: center; padding: 16px; overflow: auto; }
 .zoom-panel { background: var(--bg-2); border: 2px solid var(--cyan); border-radius: 20px; padding: 16px; width: min(100%, 40rem); max-height: 100%; overflow: auto; }
@@ -316,7 +322,7 @@ body { overflow: hidden; word-break: keep-all; }
 .cv-claw b:last-of-type { right: 6px; transform: rotate(-12deg); }
 .cv-claw.grab { transform: translateX(-50%) translateY(26px); }
 .cv-item { width: 76px; height: 76px; border-radius: 10px; border: 3px solid transparent; background: #f3e6d3; transform-origin: top left; flex: none; }
-.cv-item img { display: block; width: 100%; height: 100%; border-radius: 7px; }
+.cv-item img { display: block; width: 100%; height: 100%; image-rendering: auto; border-radius: 7px; } /* 컨베이어 물건 = 카드 그림 그대로(부드럽게) */
 .cv-belt .cv-item { animation: cv-in var(--cv-in, 400ms) ease-out both; }
 @keyframes cv-in { from { transform: translateX(-30vw); opacity: .2; } }
 .cv-item.ok { border-color: var(--ok, #5be3a1); }
@@ -361,7 +367,7 @@ body { overflow: hidden; word-break: keep-all; }
 .kind-pick { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0 4px 28px; }
 .kind-pick-card { padding: 0; border: 2px solid var(--line); border-radius: 8px; background: none; cursor: pointer; width: 56px; height: 56px; }
 .kind-pick-card:hover, .kind-pick-card:focus-visible { border-color: var(--pink); }
-.kind-pick-card img { display: block; width: 100%; height: 100%; image-rendering: pixelated; border-radius: 6px; }
+.kind-pick-card img { display: block; width: 100%; height: 100%; image-rendering: auto; border-radius: 6px; }
 
 /* ---------- 결과·컨베이어: 이름표는 맞게 고쳤지만 개수 부족 ---------- */
 .fixed-note, .cv-note { color: var(--yellow); }
@@ -400,7 +406,8 @@ body { overflow: hidden; word-break: keep-all; }
 /* 임무 완료 화면 뒤 장면 그림(어둡게, ui-story outro opts.bg) — 화면에 고정이라 글을 내려도 그대로. 글은 그 위(z 1)에서 원래 색 그대로 읽힌다 */
 .outro-bg { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 50%; filter: brightness(.35); pointer-events: none; z-index: 0; }
 .outro-page { position: relative; z-index: 1; }
-.outro-bg ~ .outro-page .outro-summary { color: var(--ink); }
+/* 그림 위 요약 목록 = 반투명 어두운 판 위에(플레이테스트 2026-11-24 P1-2 — 그림의 밝은 자리에서 글이 묻혔다). 가장 밝은 그림 화소 위에서도 본문 대비 ≥ 4.5 */
+.outro-bg ~ .outro-page .outro-summary { color: var(--ink); padding: 12px 16px 12px 34px; border: 1px solid var(--line); border-radius: 14px; background: rgba(18, 12, 46, .86); }
 .outro-hint { display: block; font-size: 15px; color: var(--ink-2); }
 .outro-bg ~ .outro-page .outro-hint { color: #d6d0f2; }
 /* 4 임무 전후 비교표: 작은 회색 글(열 이름)이 그림의 밝은 자리 위에서도 읽히게 판을 깐다(토론 질문 칸은 원래 판이 있다) */
@@ -482,6 +489,7 @@ body { overflow: hidden; word-break: keep-all; }
   .title-guide { top: -290px; left: 10px; right: auto; bottom: auto; height: auto; flex-direction: row; align-items: flex-start; }
   .title-guide .character-portrait { width: 64px !important; height: 64px !important; }
   .tl-bubble { margin: 6px 0 0; max-width: 13rem; font-size: 12.5px; border-radius: 14px 14px 14px 4px; }
+  .tl-card { width: 44px; height: 44px; margin: -22px 0 0 -22px; border-width: 2px; } /* 좁은 화면 주인공은 작다 — 카드가 머리만 해서 받을 때 머리를 가렸다(2026-11-24 P2-7) */
   .title-missions { grid-template-columns: 1fr; }
   .mission-card { flex-direction: row; align-items: stretch; }
   .mc-thumb { width: 104px; aspect-ratio: auto; height: auto; min-height: 72px; }
@@ -758,3 +766,13 @@ body { overflow: hidden; word-break: keep-all; }
   .cmp-photo { display: flex !important; gap: 10px; align-items: center; }
   .cmp-photo img { width: 72px; height: 72px; flex: none; }
 }
+
+/* 승인 전 가방 요약 + [브리핑 사진 다시 보기](1 임무 supervisorRecap — 플레이테스트 2026-11-24 P2-3) */
+.sv-recap-box { margin: 16px 0 0; padding: 12px 16px; border: 2px solid var(--line); border-radius: 14px; background: var(--panel); }
+.sv-recap-box h3 { margin: 0 0 6px; font-size: 16px; color: var(--ink-2); }
+.sv-recap { list-style: none; margin: 0 0 10px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); gap: 4px 16px; }
+.sv-recap li { display: flex; gap: 8px; font-size: 16px; }
+.sv-recap li b { font-variant-numeric: tabular-nums; }
+.sv-recap li.short b { color: var(--pink); }
+/* 같은 이유로 두 번째 보류된 뒤 — 아직 손보지 않은 개인정보 카드 자체(1 임무 privacy.lookCards): 가리거나 뺄 때까지 노랑 테두리(움직임 없음) */
+.bag-card.look-card { border-color: var(--yellow); box-shadow: 0 0 0 3px rgba(255, 210, 74, .45); }

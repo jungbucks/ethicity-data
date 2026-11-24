@@ -110,7 +110,52 @@
     return t && items && items.length ? J().fill(t, { list: binList(mission, items, '도') }) : '';
   }
 
-  var out = { sceneLine: sceneLine, leadLine: leadLine, becauseLine: becauseLine, alsoLine: alsoLine, binList: binList };
+  // 장면별 의뢰인 반응(1 임무 story.sceneClient, 플레이테스트 2026-11-24 P0-1) — 그 장면 결과에 맞는 줄만, 그 장면 화면에.
+  //   passedBefore = 앞선 제출에서 이미 통과한 장면 id → 다시 통과해도 대사 없이 kept 한 줄(story.sceneKept — 보충 덕분에 떴다고 읽히지 않게, P0-2).
+  //   임무에 sceneClient가 없으면 null → 화면은 예전처럼 마지막 장면에 임무 전체 clientPass·clientFail
+  function sceneClient(mission, scene, r, passedBefore) {
+    var sc = mission.story && mission.story.sceneClient, own = sc && sc[scene.id];
+    if (!sc) return null;
+    if (r.pass && (passedBefore || []).indexOf(scene.id) >= 0) return { lines: [], kept: mission.story.sceneKept || null };
+    return { lines: (own && (r.pass ? own.pass : own.fail)) || [], kept: null };
+  }
+
+  // 첫 제출에서 처음 실패한 조합(기록 firstFails 순서 = 판정 장면 순서, 그 장면의 missing 첫 조합). 옛 기록(missing 없음)은 그 장면의
+  //   드문 모습 조합(드문 카드 종류가 든 조합 — 1 임무에서 늘 빠지는 쪽), 없으면 첫 조합. 오염만으로 실패한 장면은 건너뛴다(missing이 빈 배열)
+  function firstFailCombo(mission, firstFails) {
+    var list = firstFails || [];
+    for (var i = 0; i < list.length; i++) {
+      var f = list[i], s = mission.scenes.filter(function (x) { return x.id === f.scene; })[0];
+      if (!s) continue;
+      var id = Array.isArray(f.missing) ? f.missing[0] : null;
+      if (Array.isArray(f.missing) && !id) continue;
+      var c = id ? s.combos.filter(function (x) { return x.id === id; })[0] : null;
+      if (!c && !Array.isArray(f.missing)) {
+        c = s.combos.filter(function (x) { return x.keys.some(function (k) { return mission.cardTypes[k] && mission.cardTypes[k].rare; }); })[0] || s.combos[0];
+      }
+      if (c) return c;
+    }
+    return null;
+  }
+  // 챕터 끝 개념 질문(P0-3): 첫 제출에서 실패한 조합이 있으면 concept.fromFail 틀에 그 조합 이름({what} = '뒷면 스마트폰 사진', {item} = '뒷면 스마트폰'),
+  //   없으면(첫 제출 통과·틀 없는 임무) 데이터 그대로. 선택지 id·correct·feedback은 그대로 — 글(text)만 틀이 있는 것을 바꾼다
+  function conceptFor(mission, firstFails) {
+    var q = mission.chapterEnd && mission.chapterEnd.concept;
+    if (!q) return null;
+    var tf = q.fromFail, c = tf ? firstFailCombo(mission, firstFails) : null;
+    if (!c) return { question: q.question, choices: q.choices, combo: null };
+    var vals = { what: c.what || itemName(c), item: itemName(c) };
+    return {
+      question: tf.question ? J().fill(tf.question, vals) : q.question,
+      choices: q.choices.map(function (ch) {
+        var t = tf.choices && tf.choices[ch.id];
+        return t ? Object.assign({}, ch, { text: J().fill(t, vals) }) : ch;
+      }),
+      combo: c.id
+    };
+  }
+
+  var out = { sceneLine: sceneLine, leadLine: leadLine, becauseLine: becauseLine, alsoLine: alsoLine, binList: binList, sceneClient: sceneClient, firstFailCombo: firstFailCombo, conceptFor: conceptFor };
   root.DR = root.DR || {};
   root.DR.ResultLine = out;
   if (typeof module !== 'undefined' && module.exports) module.exports = out;
