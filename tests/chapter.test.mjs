@@ -35,6 +35,7 @@ for (const [id, m] of Object.entries(M)) {
   test(id + ': reflection frame has two blanks; all new copy is short, no emoji, no em dash, no %', () => {
     const ce = m.chapterEnd;
     assert.equal((ce.frame.match(/___/g) || []).length, 2);
+    assert.match(ce.frame, /나는 ___을\(를\) 꼭 확인하겠다/);   // 받침 없는 답도 어색하지 않게(플레이테스트 2026-11-24, 모든 임무)
     const texts = [ce.message, ce.frame, ce.concept.question, ...ce.choices.flatMap((c) => [c.text, c.feedback, c.short]), ...ce.concept.choices.flatMap((c) => [c.text, c.feedback])];
     for (const t of texts) { assert.ok(!BAD.test(t), t); assert.ok(t.length <= 90, t); }
   });
