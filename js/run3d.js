@@ -3,7 +3,7 @@
  * 판정(잡기·벽)은 코스 z 좌표로 계산하고, 화면은 그 상태를 그린다. three.js 세계에서 앞쪽은 -z.
  * 테스트·조정용: step(dt)·peek()·setPaused()·finishNow()·course()·isTaken().
  * 끝맺음: 결승선을 지나면(또는 HP 0) 입력을 잠그고 감속 → 어두워짐 → onEnd → 다음 화면 밝아짐(config.finish). finishNow는 연출 없이 바로 끝난다.
- *   결승선 통과('arrive')만 감속하는 동안 앞 길 아래에서 "도착" 표지판이 솟는다(js/finish-banner.js, 2026-11-12).
+ *   결승선 통과('arrive')만 감속하는 동안 주인공 머리 위에서 축하 별이 세 번 터진다(config.finish.stars, 2026-11-26 — 전의 솟는 "도착" 표지판은 뺌).
  */
 (function (root) {
   'use strict';
@@ -17,6 +17,9 @@
   function lanes() { return S ? root.DR.Stream.laneCount(S.mission) : 3; }
   function laneX(l) { return (l - (lanes() - 1) / 2) * cfg().laneWidth; }
   function roadW() { return cfg().laneWidth * lanes() + 1.2; }
+  // 불꽃 그림은 스크립트를 읽을 때 미리 받아 둔다(달리기 시작 전에 디코딩이 끝나게)
+  var FIRE_IMG = null;
+  if (root.DR.fireArt && root.Image) { FIRE_IMG = new root.Image(); FIRE_IMG.src = root.DR.fireArt.src; }
   function reducedMotion() { return !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches); }
 
   /* ---------- 텍스처 ---------- */
@@ -209,7 +212,8 @@
         g.fillStyle = '#ff6832'; g.beginPath(); g.moveTo(64, 4); g.bezierCurveTo(100, 50, 60, 62, 105, 91); g.bezierCurveTo(150, 150, 95, 190, 64, 188); g.bezierCurveTo(4, 190, 0, 133, 30, 83); g.quadraticCurveTo(22, 135, 52, 107); g.quadraticCurveTo(82, 70, 64, 4); g.fill();
         g.fillStyle = '#ffe595'; g.beginPath(); g.moveTo(70, 85); g.bezierCurveTo(98, 145, 88, 180, 60, 181); g.bezierCurveTo(28, 178, 34, 140, 70, 85); g.fill();
       });
-      var glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, transparent: true, depthTest: false }));
+      // 그림 = 데이터 글리치 불(assets/fx/fire-glitch.js, 2026-11-26). 그림이 없거나 아직 못 읽었으면 위의 Canvas 불꽃
+      var glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: fireTexture() || flameTex, transparent: true, depthTest: false }));
       glow.scale.set(1.8, 2.7, 1); g.add(glow);
       var stripes = canvasTex(128, 128, function (g) {
         g.fillStyle = '#b51d32'; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#ffb4a6'; g.lineWidth = 18;
@@ -232,6 +236,17 @@
     }
     S.view.scene.add(g);
     return g;
+  }
+
+  // 불꽃 그림 텍스처(달리기 한 판에 하나를 모든 불꽃이 같이 쓴다). data URL 그림이라 file://에서도 오염 없이 올라간다
+  function fireTexture() {
+    if (S.view.fireTex !== undefined) return S.view.fireTex;
+    var ok = FIRE_IMG && FIRE_IMG.complete && FIRE_IMG.naturalWidth > 0;
+    if (!ok) return null;   // 다음 불꽃에서 다시 본다
+    var t = new THREE.Texture(FIRE_IMG);
+    t.magFilter = THREE.NearestFilter; t.needsUpdate = true;   // 픽셀 조각이 뭉개지지 않게
+    S.disposables.push(t);
+    return (S.view.fireTex = t);
   }
 
   // 결승 게이트(코스 끝 z, 마지막 config.finish.gate초 구간부터 보인다)
@@ -257,58 +272,63 @@
     return g;
   }
 
-  // 결승 "도착" 표지판(2026-11-12, 계산은 js/finish-banner.js): 판 하나 + 캔버스 텍스처, 게이트와 같은 체크무늬·남색·노랑 글자·시안 기둥.
-  // 출발할 때 만들어 숨겨 두고 텍스처도 미리 올린다(결승 순간에 그리기·올리기로 끊기지 않게). 'arrive'일 때만 보인다.
-  // 길 높이 아래는 잘라 낸다 → 길 아래에서 솟는 모습. 메시·재질·텍스처는 장면·disposables에 있어 stop()이 함께 치운다.
-  function makeFinishBanner() {
-    var B = root.DR.FinishBanner, P = B.PANEL_PX;
-    var tex = canvasTex(B.TEX_W, B.TEX_H, function (c, w, h) {
-      // 기둥(시안 — 게이트 기둥 색) 둘
-      c.fillStyle = '#7ff9ff';
-      [0.2, 0.8].forEach(function (f) { c.fillRect(Math.round(w * f) - 17, P - 20, 34, h - P + 20); });
-      // 표지판: 체크무늬 바탕(게이트 현수막과 같은 흰색·남색) → 남색 칸 → 노랑 "도착"
-      var pad = 10, cell = 40;
-      c.save();
-      roundRect(c, pad, pad, w - pad * 2, P - pad * 2, 30); c.clip();
-      for (var x = 0; x < w; x += cell) for (var y = 0; y < P; y += cell) { c.fillStyle = ((x + y) / cell) % 2 ? '#ffffff' : '#1f1652'; c.fillRect(x, y, cell, cell); }
-      c.fillStyle = '#1f1652'; roundRect(c, 64, 58, w - 128, P - 116, 20); c.fill();
-      c.restore();
-      c.lineWidth = 12; c.strokeStyle = '#7ff9ff'; roundRect(c, pad, pad, w - pad * 2, P - pad * 2, 30); c.stroke();
-      c.fillStyle = '#ffd24a'; c.font = 'bold 210px "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillText('도착', w / 2, P / 2 + 8, w - 200);
+  // 결승 축하 별(2026-11-26 사용자 결정 — 전의 솟는 "도착" 표지판은 게이트 "도착"과 겹쳐 뺐다): 결승선('arrive')을 지나 감속하는 동안
+  // 주인공 머리 위에서 별이 세 번 터진다(config.finish.stars). HP 0엔 없음. 움직임 줄이기 = 터지지 않고 머리 위에 별 셋이 가만히.
+  // 별 = 흰 별 그림 한 장을 색만 바꿔 쓰는 스프라이트(출발 때 그려 둠). 재질은 장면에 있어 stop()이 함께 치운다.
+  function makeStarTex() {
+    var tex = canvasTex(128, 128, function (c, w, h) {
+      c.translate(w / 2, h / 2 + 4);
+      c.beginPath();
+      for (var i = 0; i < 10; i++) { var r = i % 2 ? 24 : 56, an = -Math.PI / 2 + i * Math.PI / 5; c[i ? 'lineTo' : 'moveTo'](Math.cos(an) * r, Math.sin(an) * r); }
+      c.closePath();
+      c.lineJoin = 'round'; c.lineWidth = 10; c.strokeStyle = '#ffffff'; c.stroke();
+      c.fillStyle = '#ffffff'; c.fill();
     });
-    var mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, fog: false, clippingPlanes: [new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)] });
-    var mesh = new THREE.Mesh(new THREE.PlaneGeometry(B.W, B.H), mat);
-    mesh.name = 'finish-banner';
-    mesh.visible = false;
-    S.view.scene.add(mesh);
     if (S.renderer.initTexture) S.renderer.initTexture(tex);
-    return mesh;
+    return tex;
   }
-
-  // 솟는 정도를 시간에 맞춰 자리로(끝맺음 동안 매 step)
-  function updateBanner() {
-    var b = S.banner, m = S.view.banner, B = root.DR.FinishBanner;
-    if (!b || !m) return;
-    b.r = B.rise(S.finishing ? S.finishing.t : b.sec, b.sec, b.reduced);
-    m.position.set(b.x, B.bottomAt(b.r) + B.H / 2, -b.z);
-    m.visible = true;
+  var STAR_COLS = [0xffd24a, 0xffffff, 0x7ff9ff, 0xffd24a, 0xff9fd0];
+  function addStar(x, y, vx, vy, size, col) {
+    var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: S.view.starTex, color: col, transparent: true, depthTest: false, fog: false }));
+    sp.name = 'finish-star'; sp.renderOrder = 5;
+    S.view.scene.add(sp);
+    var st = { sp: sp, x: x, y: y, vx: vx, vy: vy, size: size, t: 0 };
+    S.stars.list.push(st);
+    return st;
   }
-
-  // 테스트용: 표지판 판(위쪽 표지판 부분)의 화면 사각형(px)·잘리지 않고 다 보이는지
-  function bannerScreen() {
-    var m = S.view.banner, B = root.DR.FinishBanner;
-    if (!m || !m.visible) return null;
-    S.camera.updateMatrixWorld();
-    var w = S.container.clientWidth, h = S.container.clientHeight, top = m.position.y + B.H / 2, out = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity, inFront: true };
-    [[-1, top], [1, top], [-1, top - B.PANEL_H], [1, top - B.PANEL_H]].forEach(function (k) {
-      var p = new THREE.Vector3(m.position.x + k[0] * B.W / 2, k[1], m.position.z).project(S.camera);
-      if (p.z < -1 || p.z > 1) out.inFront = false;
-      var x = (p.x + 1) / 2 * w, y = (1 - p.y) / 2 * h;
-      out.left = Math.min(out.left, x); out.right = Math.max(out.right, x); out.top = Math.min(out.top, y); out.bottom = Math.max(out.bottom, y);
+  function placeStar(st, k, alpha) {
+    var r = S.view.runner.position;
+    st.sp.position.set(r.x + st.x, st.y, r.z);
+    st.sp.scale.set(st.size * k, st.size * k, 1);
+    st.sp.material.opacity = alpha;
+  }
+  function beginStars(reduced) {
+    var c = cfg().finish.stars;
+    S.stars = { t: 0, pops: 0, reduced: reduced, list: [] };
+    if (reduced) [-0.7, 0, 0.7].forEach(function (x, i) { placeStar(addStar(x, c.height + (i === 1 ? 0.35 : 0), 0, 0, 0.6, STAR_COLS[i]), 1, 1); });
+  }
+  function updateStars(dt) {
+    var st = S.stars, c = cfg().finish.stars;
+    if (!st || st.reduced) return;
+    st.t += dt;
+    while (st.pops < c.at.length && st.t >= c.at[st.pops]) {   // 팡 · 팡 · 팡 — 왼쪽·오른쪽·가운데 위
+      var cx = [-0.6, 0.6, 0][st.pops % 3], cy = c.height + [0, 0.15, 0.5][st.pops % 3];
+      for (var i = 0; i < c.count; i++) {
+        var an = Math.PI * 2 * i / c.count + st.pops * 0.6, v = 1.5 + (i % 2) * 0.9;
+        addStar(cx, cy, Math.cos(an) * v, Math.sin(an) * v + 0.6, i % 2 ? 0.42 : 0.62, STAR_COLS[(i + st.pops) % STAR_COLS.length]);
+      }
+      st.pops++;
+      root.DR.Sfx.play('perfect');
+    }
+    st.list = st.list.filter(function (o) {
+      o.t += dt;
+      var a = o.t / c.life;
+      if (a >= 1) { S.view.scene.remove(o.sp); o.sp.material.dispose(); return false; }
+      o.x += o.vx * dt; o.y += o.vy * dt; o.vx *= 1 - 2.2 * dt; o.vy = o.vy * (1 - 2.2 * dt) - 1.2 * dt;
+      var pop = o.t < 0.12 ? o.t / 0.12 * 1.25 : 1 + 0.25 * Math.max(0, 1 - (o.t - 0.12) / 0.1);   // 톡 튀어나와 살짝 커졌다 제 크기
+      placeStar(o, pop, a < 0.55 ? 1 : Math.max(0, 1 - (a - 0.55) / 0.45));
+      return true;
     });
-    out.width = w; out.height = h;
-    return out;
   }
 
   function removeMesh(uid) {
@@ -525,13 +545,7 @@
     var c = cfg().finish, rm = reducedMotion(), speed0 = currentSpeed();
     S.finishing = { kind: kind, t: 0, speed0: speed0, slow: rm ? 0 : (kind === 'knockout' ? c.flash : c.slow), fade: rm ? c.reducedFade : c.fade, dark: false };
     hideHint();
-    // "도착" 표지판: 러너가 멈출 자리 앞, 화면 가로 가운데. HP 0엔 없음. 움직임 줄이기 = 처음부터 제자리(솟기·튕김 없음)
-    var B = root.DR.FinishBanner;
-    if (B && S.view.banner && B.shows(kind)) {
-      var cam = camRig(S.aspect < 1), camX = laneX(S.lane) * cam.follow;
-      S.banner = { z: B.placeZ(S.z, speed0, S.finishing.slow, c.bannerAhead), x: B.centerX(camX, cam.back, c.bannerAhead), sec: c.bannerRise, reduced: rm, r: 0 };
-      updateBanner();
-    }
+    if (kind === 'arrive' && S.view.starTex) beginStars(rm);   // 주인공 머리 위 축하 별(HP 0엔 없음)
   }
 
   function finishStep(dt) {
@@ -540,7 +554,7 @@
     var speed = currentSpeed();
     S.z += speed * dt;
     animate(dt, speed);
-    updateBanner();
+    updateStars(dt);
     updateHud();
     var el = fadeEl();
     if (!f.dark && f.t >= f.slow) {
@@ -640,6 +654,9 @@
         m.position.z = -(it.z + c.fire.speed * lead);
         var flicker = rm ? 1 : 1 + 0.08 * Math.sin(S.t * 12);
         m.userData.glow.scale.set(1.8 * flicker, 2.7 * flicker, 1);
+        // 지직: 0.5초마다 0.1초만 옆으로 살짝 밀린다(밝기는 그대로 — 깜빡임 아님). 움직임 줄이기면 없음
+        var tick = Math.floor(S.t * 10);
+        m.userData.glow.position.x = !rm && tick % 5 === 0 ? ((tick * 7 + i) % 3 - 1) * 0.12 : 0;
         var warnOn = d > 0 && d <= Math.max(speed, c.baseSpeed) * c.fire.warn;
         m.userData.mark.position.z = -S.z - 12;
         m.userData.mark.material.opacity = warnOn ? (rm ? 0.8 : 0.65 + 0.2 * Math.sin(S.t * 12)) : 0;
@@ -658,9 +675,9 @@
       m.position.y = 1.45 + Math.sin(S.t * 3 + i) * 0.06;
     }
     S.camera.updateMatrixWorld();
-    // 결승선을 지나 "도착" 표지판이 솟으면 게이트는 gateFade초에 흐려져 사라진다(움직임 줄이기 = 바로) —
+    // 결승선을 지나면(축하 별이 뜨는 동안) 지나온 게이트는 gateFade초에 흐려져 사라진다(움직임 줄이기 = 바로) —
     // 4레인 세로 화면은 카메라(높이 5.6·뒤 9.6m)가 멈출 즈음 게이트 현수막 속에 들어가 화면이 남색으로 덮였다(2026-11-12)
-    var gateOn = S.banner ? (S.banner.reduced ? 0 : Math.max(0, 1 - S.finishing.t / c.finish.gateFade)) : 1;
+    var gateOn = S.stars ? (S.stars.reduced ? 0 : Math.max(0, 1 - S.finishing.t / c.finish.gateFade)) : 1;
     if (v.gate.userData.mats[0].opacity !== gateOn) v.gate.userData.mats.forEach(function (mt) { mt.opacity = gateOn; });
     v.gate.visible = gateOn > 0 && S.course.length - S.z <= c.baseSpeed * (1 + c.speedRamp) * c.finish.gate;
     S.feedback.update({ course: S.course, taken: S.taken, grabbed: S.grabbed, behindWall: behindWall, glitchOf: glitchOf, z: S.z, speed: speed, lane: S.lane, full: full, camera: S.camera, t: S.t });
@@ -783,7 +800,7 @@
       lost: [], dropSafeUntil: 0, rush: false, rushAmt: 0, finishing: null, stride: 0, rareHints: {}, wallHintShown: false,
       hp: cfg().hp, invulnUntil: 0, warning: null, fireHintShown: false, fakeHintShown: false, knockedOut: false, hintUntil: 3,
       meshes: {}, flying: [], bursts: [], cardTex: {}, disposables: [], glitchTex: {}, glitchNow: {}, glitchClear: new Set(), glitchHintShown: false,
-      running: true, paused: false, hidden: false, last: null, aspect: 1, hintAt: false, banner: null
+      running: true, paused: false, hidden: false, last: null, aspect: 1, hintAt: false, stars: null
     };
     S.grabber = root.DR.Catch.grabber(cfg());
     S.renderer = renderer;
@@ -794,7 +811,7 @@
     S.renderer.localClippingEnabled = true; // "도착" 표지판만 길 높이 아래를 잘라 낸다(재질에 clippingPlanes가 있는 것만 — 다른 물체는 그대로)
     S.view = buildScene();
     S.view.gate = makeGate();
-    S.view.banner = makeFinishBanner();
+    S.view.starTex = makeStarTex();
     // 빛의 다리(연습·1·3 임무, world 'bridge'): 바닥·격자·상자 빌딩 대신 다리 + 캔버스 뒤 하늘·도시 층(js/run-world.js)
     // 실내 무대(2 임무 'sorting'·4 임무 'grading', 2차): 같은 층 + 실내 벽 그림(창밖 낮 도시) + 벨트 바닥
     if (S.mission.world && root.DR.RunWorld) {
@@ -888,14 +905,22 @@
         return { uid: uid, swapped: gl ? m.userData.face.material.map !== gl.base : false, frame: now ? now.frame : -1, soft: !!(now && now.soft) || m.userData.frame.material.opacity < 0.9 };
       });
     },
-    // 테스트용: "도착" 표지판 상태(shown = 이번 끝맺음에 띄움, rise = 솟은 정도 0~1(튕김 때 1 넘음), bottom = 판 밑변 높이 m, screen = 표지판 부분 화면 사각형 px, count = 장면 안 표지판 수)
-    banner: function () {
-      if (!S || !S.view || !S.view.banner) return null;
-      var m = S.view.banner, n = 0;
-      S.view.scene.traverse(function (o) { if (o.name === 'finish-banner') n++; });
-      return { shown: !!S.banner, visible: m.visible, rise: S.banner ? S.banner.r : 0, bottom: m.position.y - root.DR.FinishBanner.H / 2, z: S.banner ? S.banner.z : null, runnerZ: S.z, screen: bannerScreen(), count: n };
+    // 테스트용: 불꽃 그림(image = 그림 텍스처를 씀, fires = 지금 장면의 불꽃 수, textures = 서로 다른 불꽃 텍스처 수)
+    fireArt: function () {
+      if (!S || !S.view) return null;
+      var maps = [];
+      Object.keys(S.meshes).forEach(function (uid) { var g = S.meshes[uid].userData.glow; if (g && maps.indexOf(g.material.map) < 0) maps.push(g.material.map); });
+      return { image: !!S.view.fireTex && maps.indexOf(S.view.fireTex) >= 0, fires: Object.keys(S.meshes).filter(function (uid) { return S.meshes[uid].userData.glow; }).length, textures: maps.length };
     },
-    debugBanner: function () { return S && S.view ? S.view.banner : null; },
+    // 테스트용: 결승 축하 별(shown = 이번 끝맺음에 띄움, pops = 터진 횟수, count = 지금 떠 있는 별 수, scene = 장면 안 별 스프라이트 수, list = 별마다 주인공 기준 x·높이·불투명도)
+    stars: function () {
+      if (!S || !S.view) return null;
+      var n = 0;
+      S.view.scene.traverse(function (o) { if (o.name === 'finish-star') n++; });
+      var r = S.view.runner.position;
+      return { shown: !!S.stars, pops: S.stars ? S.stars.pops : 0, reduced: !!(S.stars && S.stars.reduced), count: S.stars ? S.stars.list.length : 0, scene: n, gate: S.view.gate.userData.mats[0].opacity,
+        list: S.stars ? S.stars.list.map(function (o) { return { dx: o.sp.position.x - r.x, y: o.sp.position.y, dz: o.sp.position.z - r.z, opacity: o.sp.material.opacity, size: o.sp.scale.x }; }) : [] };
+    },
     // 테스트용: 코스의 카드를 잡은 것으로 처리
     debugSetHp: function (n) { if (S) { S.hp = n; updateHud(); } },
     debugTake: function (uid) {

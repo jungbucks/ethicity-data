@@ -99,7 +99,8 @@
       return function () {
         DR.Sfx.unlock();
         if (!clearFirst) { leave(fn); return; }
-        DR.Save.clear(); DR.App.records = {};
+        var certificateReset = DR.Save.clear(); DR.App.records = {};
+        if (root.GameCertificate) { if (certificateReset) root.GameCertificate.begin(); else root.GameCertificate.block(); }
         var why = DR.Save.status();
         if (!RESET_FAIL[why]) { leave(fn); return; }
         setTimeout(function () { resetFailNotice(why, function () { leave(fn); }); }, 0); // 확인 창이 닫힌 다음에 연다
@@ -197,6 +198,11 @@
     var box = document.getElementById('title-missions');
     if (!box) return;
     box.innerHTML = '';
+    // 2026-11-26 사용자 결정: 학생은 임무를 고르지 않고 [시작하기] → 연습(튜토리얼) → 첫 번째 임무 … 순서대로 간다.
+    // 임무 고르기는 검토·테스트용으로만 — 주소 끝에 ?pick=1(또는 테스트의 window.__DR_PICK)일 때만 보인다
+    var pick = !!window.__DR_PICK || /[?&]pick=1(&|$)/.test(location.search);
+    box.hidden = !pick;
+    if (!pick) return;
     box.appendChild(el('span', { class: 'title-missions-label', text: '임무 고르기' }));
     box.appendChild(practiceCard());
     var next = nextUp();
@@ -282,6 +288,7 @@
       var again = el('button', { id: 'btn-restart', class: 'btn btn-primary', type: 'button', text: '처음부터 다시' });
       again.addEventListener('click', function () { DR.Sfx.unlock(); DR.Sfx.play('ui'); startChoice(true); });
       box.appendChild(again);
+      if (root.GameCertificate) root.GameCertificate.mount(box);
     } else if (nextUp()) {
       // 임무를 끝내고 다시 들어옴: 기록에서 안 깬 첫 임무부터(저장된 진행이 없으니 바로 그 임무 도입)
       var nid = nextUp();

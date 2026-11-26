@@ -455,6 +455,7 @@ body { overflow: hidden; word-break: keep-all; }
 .title-progress[hidden] { display: none; }
 
 .title-missions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 18px; }
+.title-missions[hidden] { display: none; }
 .title-missions-label { grid-column: 1 / -1; font-size: 14px; color: var(--ink-2); }
 .mission-card { display: flex; flex-direction: column; text-align: left; padding: 0; border: 2px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--panel); color: inherit; font: inherit; cursor: pointer; transition: transform .15s, border-color .15s; }
 .mission-card:hover { transform: translateY(-3px); border-color: var(--cyan); }

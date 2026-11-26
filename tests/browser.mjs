@@ -25,6 +25,7 @@ export async function openGame(opts = {}) {
   // 자동 일시정지(창 포커스 잃음)는 끈다 — 테스트가 페이지를 여러 개 열면 포커스가 옮겨 달리기가 멈춰 버림. 일시정지 자체는 flow-browser가 키·버튼으로 확인
   if (!opts.autoPause) await page.addInitScript(() => { window.__DR_NO_AUTOPAUSE = true; });
   // 시작 화면을 떠나는 0.55초 전환은 테스트에서 건너뛴다(전환 자체는 title-browser가 titleFx로 확인)
+  if (!opts.noPick) await page.addInitScript(() => { window.__DR_PICK = true; }); // 임무 고르기는 이제 검토용(?pick=1)으로만 보인다 — 기존 테스트는 켠 채로, 학생 화면은 noPick
   if (!opts.titleFx) await page.addInitScript(() => { window.__DR_FAST_TITLE = true; });
   await page.goto(pathToFileURL(path.join(DATA_DIR, 'index.html')).href + (opts.query || ''));
   return { browser, page, errors };

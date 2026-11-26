@@ -291,6 +291,7 @@
         // '단순화한 규칙으로 만든 시뮬레이션' 안내는 바로 앞 감독관 마무리 대사(임무 story.outro)에 한 번만 — 완료 화면에서 되풀이하지 않는다(플레이테스트 12)
         el('div', { class: 'actions' }, [next, again])
       ]));
+      if (root.GameCertificate && ['m1','m2','m3','m4'].every(function (id) { return root.DR.App.records[id] && root.DR.App.records[id].cleared; })) root.GameCertificate.mount(screen.querySelector('.outro-page'));
       root.DR.App.go('outro');
     });
   }
