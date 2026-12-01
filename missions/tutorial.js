@@ -23,6 +23,13 @@
       { id: 'f_cat_as_dog', name: '고양이', label: 'dog', truth: 'cat', count: 1, art: { animal: 'cat' } }
     ],
     counts: { dog: 7, cat: 7 },
+    // 사진 설명(화면낭독기용 alt — ui-exam photoAlt, 2026-12-02 검토: 전엔 '카드 사진'뿐이라 이름표 대조를 풀 수 없었다). 키 = assets/cards/animals 사진 id
+    photoAlt: {
+      d01: '앉아 있는 연갈색 개', d02: '엎드린 검은 개', d03: '걸어가는 갈색·흰색·검은색 얼룩 개', d04: '서 있는 회색·흰색 개',
+      d05: '몸이 긴 검은색·갈색 개', d06: '앉아 있는 흰 바탕에 검은 점박이 개', d07: '서 있는 털이 북슬북슬한 갈색 개', d08: '엎드린 황금빛 털의 개',
+      c01: '앉아 있는 주황 줄무늬 고양이', c02: '웅크린 검은 고양이', c03: '걸어가는 흰색·주황·검은색 삼색 고양이', c04: '서 있는 회색 고양이',
+      c05: '앉아 있는 흰 고양이', c06: '엎드린 갈색 줄무늬 고양이', c07: '기지개 켜는 검은색·흰색 고양이', c08: '앉아 있는 연한 베이지색 고양이(얼굴·발은 진한 갈색)'
+    },
     scenes: [
       // art.img = 브리핑 장면 카드에 쓰는 그림 파일(2026-11-12, 512² — tools/story-art.mjs --cards-only). 못 읽으면 예전 Canvas 그림(개 + 고양이)
       { id: 'T1', title: '보호소 입양 안내', art: { place: 'shelter', time: 'day', img: 'assets/story/practice-shelter.webp' },
@@ -39,7 +46,7 @@
       wrongLine: '이 사진은 {truth}인데, {given}라고 가르쳤네. 이름표를 다시 확인해 볼까?',
       goodLine: '사진과 이름표가 잘 맞아.',
       fixedLine: '이름표를 고치니 AI가 배우는 말도 바뀌었어.',
-      emptyLine: '가방이 비었어. AI는 네가 준 것 이상은 몰라. 다시 수집해 봐.',
+      emptyLine: '가방이 비었어. AI는 네가 준 자료에 크게 좌우돼. 다시 수집해 봐.',
       simNote: '단순화된 시뮬레이션입니다. 실제 AI가 늘 이렇게 틀리지는 않습니다.', // 짧게(플레이테스트 12)
       // 합격 대화 뒤 그림 = 오프닝의 시험장 장면(출발선의 주인공과 시험관 — {hero} = 고른 주인공, app.js tutorialPass). 새 그림 없이(플레이테스트 2026-11-12)
       outroBg: 'assets/story/opening/04-exam-{hero}.webp',

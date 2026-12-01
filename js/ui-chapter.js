@@ -44,6 +44,7 @@
     sumNone: '고르지 않음'
   };
 
+  // 선택지: best = 정답(초록 테두리 is-best), partial = 부분 정답(노란 테두리 is-partial, 2026-12-02 — 동의 받기·2 임무 거절처럼 틀리진 않았지만 가장 좋은 답은 아닌 것)
   function find(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
 
   // 임무 완료 요약(#outro-summary)에 붙일 줄
@@ -65,6 +66,11 @@
     opts = opts || {};
     var ce = mission.chapterEnd, id = mission.id;
     var data = DR.Save.chapterOf(DR.App.records, id);
+    // 지금 선택지에 없는 id(옛 저장 — 2 임무 요청을 바꾸며 없어진 'consent', 2026-12-02)는 답 없음으로 본다 → 그 단계부터 다시 고른다
+    if (!find(ce.choices, data.req.first)) data.req.first = null;
+    if (!find(ce.choices, data.req.last)) data.req.last = null;
+    if (!find(ce.concept.choices, data.concept.first)) data.concept.first = null;
+    if (!find(ce.concept.choices, data.concept.last)) data.concept.last = null;
     var screen = document.getElementById('screen-chapter');
 
     // 저장 결과를 돌려준다 — 실패했는데(저장소 막힘·용량) '저장했어'라고 하지 않게(리뷰 2026-11-10 ⑥). 메모리(DR.App.records)에는 늘 남는다
@@ -126,7 +132,7 @@
           ]),
           el('h3', { class: 'ch-ask', text: TEXT.ask }),
           choiceList(ce.choices, 'ch-choice', 'req', function (cid) { show(1, cid); }),
-          el('p', { id: 'ch-feedback', class: 'ch-feedback' + (chosen && chosen.best ? ' is-best' : ''), role: 'status', text: chosen ? chosen.feedback : '' }),
+          el('p', { id: 'ch-feedback', class: 'ch-feedback' + (chosen && chosen.best ? ' is-best' : '') + (chosen && chosen.partial ? ' is-partial' : ''), role: 'status', text: chosen ? chosen.feedback : '' }),
           chosen ? el('p', { class: 'note ch-again', text: TEXT.again }) : null,
           failNote(),
           el('div', { class: 'actions' }, [nextBtn('btn-ch-next', TEXT.next, !!chosen, function () { show(2); })])

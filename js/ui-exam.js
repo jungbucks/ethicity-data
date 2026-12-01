@@ -12,6 +12,11 @@
   function el() { return DR.UI.el.apply(null, arguments); }
   function num(card) { return parseInt(String(card.id).replace(/\D/g, ''), 10) || 0; }
   function photo(m, card, size) { var n = num(card); return DR.CardArt.card(m, DR.Cards.artId(card), n % 3, size, n).toDataURL(); }
+  // 그림 설명(화면낭독기, 2026-12-02 검토): 실제로 그린 사진의 설명(tutorial.photoAlt) — 사진을 아직 못 읽어 Canvas로 그렸으면 '개 그림'처럼 진짜 동물만
+  function photoAlt(m, card) {
+    var pid = DR.CardArt.photoId(m, DR.Cards.artId(card), num(card)), d = pid && m.photoAlt && m.photoAlt[pid];
+    return d ? '사진: ' + d : nameOf(m, DR.Cards.truthKey(m, card)) + ' 그림';
+  }
   function nameOf(m, key) { return m.runGoal.filter(function (g) { return g.key === key; })[0].name; }
 
   /* ---------- 오프닝 ---------- */
@@ -70,7 +75,7 @@
   function openCard(m, card, first, after) {
     var now = DR.Cards.currentLabel(m, card), body = [];
     if (first) body.push(el('p', { id: 'exam-first-hint', class: 'exam-say' }, [el('b', { text: '시험관 ' }), el('span', { text: m.story.inspectHint })]));
-    body.push(el('img', { class: 'exam-big', src: photo(m, card, 384), alt: '카드 사진' }));
+    body.push(el('img', { class: 'exam-big', src: photo(m, card, 384), alt: photoAlt(m, card) }));
     body.push(el('p', { id: 'exam-now', text: '지금 이름표: ' + nameOf(m, now) }));
     DR.UI.modal({
       title: '사진과 이름표 확인',
@@ -82,7 +87,7 @@
     });
   }
   function cell(m, card, onOpen) {
-    var b = el('button', { class: 'exam-card', type: 'button', 'data-id': card.id, 'aria-label': '사진 보고 이름표 고치기, 지금 이름표 ' + DR.Cards.cardLabel(m, card) }, [
+    var b = el('button', { class: 'exam-card', type: 'button', 'data-id': card.id, 'aria-label': photoAlt(m, card) + ', 지금 이름표 ' + DR.Cards.cardLabel(m, card) + ', 눌러서 이름표 고치기' }, [
       el('img', { src: photo(m, card, 192), alt: '' }),
       el('span', { class: 'exam-tag', text: DR.Cards.cardLabel(m, card) }),
       card.label !== undefined ? el('span', { class: 'bag-fixed', text: '고침' }) : null
@@ -129,7 +134,7 @@
   function pair(m, card, kind) {
     var label = nameOf(m, DR.Cards.currentLabel(m, card));
     return el('figure', { class: 'exam-pair ' + kind, 'data-id': card.id, 'data-kind': kind }, [
-      el('img', { src: photo(m, card, 192), alt: '카드 사진' }),
+      el('img', { src: photo(m, card, 192), alt: photoAlt(m, card) }),
       el('figcaption', null, [
         el('p', { class: 'exam-ai', text: 'AI: ' + label + '입니다.' }),
         el('p', { text: (kind === 'fixed' ? '이제 ‘' : '이 사진에 ‘') + label + '’라는 이름표를 주었어요.' })
@@ -162,7 +167,8 @@
     });
     // 연습 카드도 AI가 배우는 자료라 이름표 점검에 넣는다(안 고치면 넘어갈 수 없으니 점검표도 그만큼 틀렸다고 말한다)
     var total = st.bag.length + (st.drill ? 1 : 0), right = total - r.wrong.length - (drillWrong ? 1 : 0);
-    check.appendChild(el('li', { 'data-goal': 'labels', text: '이름표가 맞는 카드 ' + right + ' / ' + total + '장' }));
+    // 연습 카드가 있으면 전체 장 수가 어떻게 나왔는지 한 줄(2026-12-02 검토: "8 / 9장"의 9가 가방 8장보다 많아 헷갈렸다)
+    check.appendChild(el('li', { 'data-goal': 'labels', text: '이름표가 맞는 카드 ' + right + ' / ' + total + '장' + (st.drill ? ' (가방 ' + st.bag.length + '장 + 시험관 연습 카드 1장)' : '') }));
     kids.push(el('section', { id: 'exam-points', 'aria-labelledby': 'exam-points-h' }, [el('h3', { id: 'exam-points-h', text: '시험용 자료 점검' }), check]));
 
     function examiner(text) { kids.push(el('p', { class: 'exam-say' }, [el('b', { text: '시험관 ' }), el('span', { text: text })])); }

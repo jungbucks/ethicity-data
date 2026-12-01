@@ -30,7 +30,8 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 375, height: 812 
     const inspectText = await page.locator('#screen-inspect').innerText();
     assert.ok(inspectText.includes(HINT), '고칠 수 있다는 안내');
     assert.doesNotMatch(inspectText.replace(HINT, ''), /틀린|오답|\d장이 잘못/);
-    assert.match(await page.locator('.exam-card').first().getAttribute('aria-label'), /^사진 보고 이름표 고치기, 지금 이름표 (개|고양이)$/);
+    assert.match(await page.locator('.exam-card').first().getAttribute('aria-label'), /^사진: .+ (개|고양이)(\(.+\))?, 지금 이름표 (개|고양이), 눌러서 이름표 고치기$/); // 2026-12-02 사진 내용을 읽어 줌(전: '사진 보고 이름표 고치기, 지금 이름표 …')
+    assert.equal(await page.locator('.exam-card img').first().getAttribute('alt'), '', '칸 그림은 꾸밈(내용은 버튼 이름이 읽음)');
     assert.equal(await page.locator(`.exam-card[data-id="${uid}"] .exam-tag`).innerText(), '고양이');
     await page.screenshot({ path: shotPath('exam-inspect-' + viewport.width) });
     // 그대로 제출 → 시연: 사진은 개, AI는 고양이

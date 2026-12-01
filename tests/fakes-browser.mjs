@@ -184,7 +184,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     // "1장 빼기"는 바로 빼지 않고 그 라벨 사진을 펼친다
     const n0 = await page.evaluate(() => DR.App.state.bag.length);
     const row = page.locator('#prep-summary .kind[data-key="day_deep"]');
-    await row.locator('button', { hasText: '1장 빼기' }).click();
+    await row.locator('button', { hasText: '뺄 카드 고르기' }).click();
     assert.equal(await page.evaluate(() => DR.App.state.bag.length), n0, 'nothing removed by the button itself');
     const ids = await page.evaluate(() => DR.App.state.bag.filter((c) => DR.Cards.displayKey(DR.Missions.flood, c) === 'day_deep').map((c) => c.id));
     assert.equal(await page.locator('#prep-summary .kind[data-key="day_deep"] .kind-pick-card').count(), ids.length, 'every day_deep-labelled photo shown (pool included)');

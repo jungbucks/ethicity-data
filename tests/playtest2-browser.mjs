@@ -328,7 +328,7 @@ if (want('P')) {
     }
     // 1) 선배 대사 두 줄에 해결된 장면 그림
     const senior = await readDialogue(page);
-    assert.deepEqual(senior.map((l) => l.text), ['첫날치고 나쁘지 않네.', '근데 AI 너무 믿지는 마. AI는 네가 준 것 이상은 절대 몰라.']);
+    assert.deepEqual(senior.map((l) => l.text), ['첫날치고 나쁘지 않네.', '근데 AI 너무 믿지는 마. AI는 네가 준 자료에 크게 좌우돼.']);
     for (const l of senior) assert.ok(l.hasBg && /assets\/story\/m1-lostfound-solved\.webp$/.test(l.bg), 'senior line has the solved scene: ' + JSON.stringify(l));
 
     // 4) 챕터 끝 문장
@@ -340,7 +340,7 @@ if (want('P')) {
     assert.equal(await page.locator('#ch-feedback').innerText(), '연락처는 물건을 돌려주려고 받은 거야. 다른 일에 쓰면, 그 사람은 내 번호가 어디로 갔는지 모르게 돼.');
     await page.screenshot({ path: shotPath('playtest2-chapter-request-1280'), fullPage: true });
     await choice('ch-choice', 'consent');
-    assert.equal(await page.locator('#ch-feedback').innerText(), '동의를 묻는 문자도 결국 그 번호를 원래 목적과 다르게 쓰는 일이야. 물건을 돌려주는 일과 상관없는 부탁이라면 거절이 가장 안전해.');
+    assert.equal(await page.locator('#ch-feedback').innerText(), '동의를 받는 방법도 있어. 다만 물건을 돌려주려고 받은 연락처로 할인 문자를 보내는 건 목적이 달라서, 거절하는 쪽이 가장 안전해.');
     await choice('ch-choice', 'refuse');
     assert.equal(await page.locator('#ch-feedback').innerText(), '맞아. 연락처는 물건을 돌려주려고 받은 거야. 모은 목적 안에서만 쓰는 게 원칙이야.'); // 이유는 피드백으로(2026-11-24 P2-2)
     assert.deepEqual(await page.evaluate(() => DR.Save.chapterOf(DR.Save.records(), 'm1').req), { first: 'erase', last: 'refuse' }, 'first/last still saved');

@@ -54,7 +54,8 @@
     privacy: {
       on: true,
       cards: [
-        { id: 'p_river_people', key: 'river_now', fix: 'mask', at: 0.5, what: '행인 얼굴', art: { view: 'river', time: 'day', people: true, photo: 'river_people' },
+        // why = 가린 직후 크게 보기 창 안내 줄(ui-inspect zoomer, 2026-12-02 검토: 2 임무 얼굴은 빼기·3 임무 행인 얼굴은 가리기 — 왜 다른지 한 줄). 찾기 전엔 안 보임
+        { id: 'p_river_people', key: 'river_now', fix: 'mask', at: 0.5, what: '행인 얼굴', why: '지나가다 찍힌 얼굴은 가리면 돼. 두 번째 임무처럼 사람이 사진의 주인공이면 빼야 하고.', art: { view: 'river', time: 'day', people: true, photo: 'river_people' },
           mask: [{ x: 0.36, y: 0.4, w: 0.075, h: 0.09, look: 'blur' }, { x: 0.545, y: 0.432, w: 0.07, h: 0.082, look: 'blur' }],
           canvasMask: [{ x: 0.29, y: 0.6, w: 0.15, h: 0.15, look: 'blur' }, { x: 0.565, y: 0.645, w: 0.14, h: 0.14, look: 'blur' }] },
         { id: 'p_station_plate', key: 'station_now', fix: 'mask', at: 0.6, what: '차 번호판', art: { view: 'station', time: 'day', plate: true, photo: 'station_plate' },
@@ -169,7 +170,7 @@
       message: '길 안내 AI를 쓴 사람들이 어느 길로 다니는지 기록을 주세요. 그 길목 가게 광고를 보여 주려고요.',
       choices: [
         // 세 선택지는 같은 꼴(행동만), 이유는 고른 뒤 피드백에서만(플레이테스트 2026-11-18 P1-5 — 이유가 붙은 거절만 정답으로 티 났다). id·정답 그대로
-        { id: 'consent', text: '동의한 사람 것만 준다', short: '동의한 사람 것만 주기',
+        { id: 'consent', partial: true, text: '동의한 사람 것만 준다', short: '동의한 사람 것만 주기',
           feedback: '동의를 받는 방법도 있어. 다만 길 안내하려고 모은 기록을 광고에 쓰는 건 목적이 달라서, 주지 않는 쪽이 가장 안전해.' },
         { id: 'erase', text: '이름을 지우고 준다', short: '이름 지우고 주기',
           feedback: '이름을 지워도 다니는 길이 그 사람을 알려 줘. 매일 같은 집에서 같은 학교로 가면 누군지 알 수 있어.' },

@@ -65,6 +65,11 @@
     return course;
   }
 
+  // 가린 카드의 설명 한 줄(카드 데이터 why — 3 임무 행인 얼굴, 2026-12-02). 가리지 않았거나 why가 없으면 ''
+  function maskedWhy(mission, card) {
+    var d = card && card.masked && card.privateId && def(mission, card.privateId);
+    return (d && d.why) || '';
+  }
   function canMask(mission, card) { return !!(card && card.privateId && def(mission, card.privateId)); }
   // 가리기 누름: 개인정보 카드면 가림/되돌림을 바꾸고 지금 가렸는지 돌려준다. 아니면 false(아무것도 안 바뀜)
   function toggleMask(mission, card) {
@@ -127,7 +132,7 @@
     return fill(TEXT.sumMask) + (t.removed ? fill(TEXT.sumMaskRemoved) : '');
   }
 
-  var api = { TEXT: TEXT, text: text, on: on, defs: defs, def: def, mark: mark, canMask: canMask, toggleMask: toggleMask, check: check, openCards: openCards, left: left, caught: caught, wasted: wasted, tally: tally, summaryLine: summaryLine };
+  var api = { TEXT: TEXT, text: text, on: on, defs: defs, def: def, mark: mark, maskedWhy: maskedWhy, canMask: canMask, toggleMask: toggleMask, check: check, openCards: openCards, left: left, caught: caught, wasted: wasted, tally: tally, summaryLine: summaryLine };
   root.DR = root.DR || {};
   root.DR.Privacy = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

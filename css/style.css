@@ -680,6 +680,10 @@ body { overflow: hidden; word-break: keep-all; }
 .zoom-mask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0 0; }
 .zoom-mask .note { margin: 0; }
 .zoom-mask-note:empty { display: none; }
+/* 크게 보기 창의 닫기·가리기·빼기 = 좁은 화면·터치에선 누르는 높이 44px 이상(2026-12-02 검토: 390px에서 25px였다). 넓은 화면 데스크톱은 그대로 */
+@media (max-width: 650px), (pointer: coarse) {
+  .zoom-head .zoom-close, .zoom-mask .btn { min-height: 44px; padding: 10px 18px; font-size: 15px; }
+}
 .block-lines { display: grid; gap: 10px; }
 
 /* ---------- 챕터 끝(설계 2026-11-08 ②): 다른 용도 요청 · 개념 질문 · 짧은 생각 ---------- */
@@ -700,6 +704,7 @@ body { overflow: hidden; word-break: keep-all; }
 .ch-btn[aria-pressed="true"] .ch-mark { border-color: var(--cyan); background: var(--cyan); color: #10093a; }
 .ch-feedback { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); font-size: 16px; }
 .ch-feedback.is-best { border-color: var(--ok); }
+.ch-feedback.is-partial { border-color: var(--yellow); } /* 부분 정답(2026-12-02) */
 .ch-feedback:empty { display: none; }
 .ch-again { margin: 8px 0 0; font-size: 14px; }
 .ch-frame { display: block; margin: 12px 0 4px; font-size: 17px; font-weight: 700; line-height: 1.6; }

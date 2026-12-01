@@ -265,7 +265,8 @@
       if (DR.Privacy.on(mission) && !card.fixed) {
         var maskBtn = el('button', { id: 'btn-mask', class: 'btn btn-small btn-mask', type: 'button', 'aria-pressed': card.masked ? 'true' : 'false',
           text: card.masked ? DR.Privacy.TEXT.unmaskButton : DR.Privacy.TEXT.maskButton });
-        var maskNote = el('p', { id: 'zoom-mask-note', class: 'note zoom-mask-note', role: 'status' });
+        // 가린 카드에 설명 한 줄이 있으면(3 임무 행인 얼굴 — 2 임무와 처리 기준이 다른 이유, 2026-12-02) 가린 뒤 다시 그린 창에 띄운다
+        var maskNote = el('p', { id: 'zoom-mask-note', class: 'note zoom-mask-note', role: 'status', text: DR.Privacy.maskedWhy(mission, card) });
         maskBtn.addEventListener('click', function () {
           // 더블 클릭·더블 탭: 다시 그린 '되돌리기' 버튼이 같은 자리라 두 번째 누름이 가림을 바로 풀었다 → 잠깐은 무시(2026-11-10)
           var now = Date.now();
@@ -511,8 +512,8 @@
         } else extra = needByKey[k] === undefined ? 0 : counts[k] - needByKey[k]; // 어느 조합에도 없는 이름표(4 임무 'date'·'AI')는 여유를 말하지 않는다
         var extraText = extra > 0 ? (p && inBag.length > 1 ? ' · ' + DR.Cards.comboName(mission, p.c) + ' 합쳐 여유 ' + extra + '장' : ' · 여유 ' + extra + '장') : '';
         var open = !!openKinds[k];
-        var minus = el('button', { class: 'btn btn-small', type: 'button', text: open ? '접기' : '1장 빼기', 'aria-expanded': String(open),
-          'aria-label': kindName(mission, k) + (open ? ' 사진 접기' : ' 사진 펼쳐서 1장 고르기') });
+        var minus = el('button', { class: 'btn btn-small', type: 'button', text: open ? '접기' : '뺄 카드 고르기', 'aria-expanded': String(open), // 2026-12-02 검토: '1장 빼기'는 누르면 고르기 목록이 열려 이름과 달랐다
+          'aria-label': kindName(mission, k) + (open ? ' 사진 접기' : ' 뺄 카드 고르기') });
         minus.addEventListener('click', function () { DR.Sfx.play('ui'); openKinds[k] = !openKinds[k]; render(); });
         var pick = null;
         if (open) {

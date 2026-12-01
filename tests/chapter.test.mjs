@@ -8,11 +8,12 @@ const M = { m1: require('../missions/m1.js'), m2: require('../missions/m2.js'), 
 const flood = require('../missions/legacy-flood.js'), tut = require('../missions/tutorial.js');
 const BAD = /[—%]|\p{Extended_Pictographic}/u;
 
-const FROM = { m1: '○○마트 마케팅팀', m2: '구청 단속 담당', m3: '근처 상점 광고 회사', m4: '○○학원' };
+const FROM = { m1: '○○마트 마케팅팀', m2: '옆 동네 선별장', m3: '근처 상점 광고 회사', m4: '○○학원' };
 const CONCEPT = { m1: /모습/, m2: /이름표/, m3: /옛|오래/, m4: /독특|크게 기운/ };
 
 for (const [id, m] of Object.entries(M)) {
-  test(id + ': request from the right sender, three choices, refusing is the one best answer', () => {
+  // 2026-12-02 사용자 결정: 2 임무만 조건부 제공(사람이 찍힌 사진은 빼고 준다)이 best, 나머지는 거절
+  test(id + ': request from the right sender, three choices, one best answer (refuse, m2 = conditional)', () => {
     const ce = m.chapterEnd;
     assert.ok(ce, id);
     assert.equal(ce.from, FROM[id]);
@@ -21,8 +22,9 @@ for (const [id, m] of Object.entries(M)) {
     assert.equal(new Set(ce.choices.map((c) => c.id)).size, 3);
     const best = ce.choices.filter((c) => c.best);
     assert.equal(best.length, 1);
-    assert.equal(best[0].id, 'refuse', 'refusing protects the most');
-    assert.ok(ce.choices[0].id !== 'refuse' || ce.choices[1].id !== 'refuse', 'order');
+    assert.equal(best[0].id, id === 'm2' ? 'cond' : 'refuse', 'refusing protects the most (m2: conditional sharing)');
+    assert.ok(ce.choices[0].id !== best[0].id || ce.choices[1].id !== best[0].id, 'order');
+    assert.ok(!ce.choices.some((c) => c.best && c.partial), 'best is not partial');
     for (const c of ce.choices) assert.ok(c.text && c.feedback && c.short, id + ' ' + c.id);
   });
   test(id + ': one concept question on that chapter\'s concept, one correct answer', () => {
@@ -72,7 +74,9 @@ test('1 임무 챕터 끝 문장(플레이테스트 2026-11-12): 답이 안 되�
   assert.deepEqual(ce.choices.map((c) => c.id), ['consent', 'refuse', 'erase'], 'ids unchanged (saved first/last values)');
   assert.equal(by(ce.choices, 'erase').text, '이미 받은 연락처니까 그냥 나눠 준다');
   assert.equal(by(ce.choices, 'erase').feedback, '연락처는 물건을 돌려주려고 받은 거야. 다른 일에 쓰면, 그 사람은 내 번호가 어디로 갔는지 모르게 돼.');
-  assert.equal(by(ce.choices, 'consent').feedback, '동의를 묻는 문자도 결국 그 번호를 원래 목적과 다르게 쓰는 일이야. 물건을 돌려주는 일과 상관없는 부탁이라면 거절이 가장 안전해.');
+  // 2026-12-02 검토: 동의 선택지 = 부분 정답, 3·4 임무와 같은 "동의를 받는 방법도 있어. 다만 …" 톤
+  assert.equal(by(ce.choices, 'consent').feedback, '동의를 받는 방법도 있어. 다만 물건을 돌려주려고 받은 연락처로 할인 문자를 보내는 건 목적이 달라서, 거절하는 쪽이 가장 안전해.');
+  assert.equal(by(ce.choices, 'consent').partial, true);
   // 2026-11-24 P2-2: 정답 선택지 글은 '거절한다'만, 이유는 피드백으로 옮김
   assert.equal(by(ce.choices, 'refuse').text, '거절한다');
   assert.equal(by(ce.choices, 'refuse').feedback, '맞아. 연락처는 물건을 돌려주려고 받은 거야. 모은 목적 안에서만 쓰는 게 원칙이야.');
@@ -93,8 +97,32 @@ test('m2 chapter end: the concept question asks what to do, not what the game re
   assert.doesNotMatch(ce.concept.choices.map((c) => c.text + c.feedback).join(' '), /아무 일도 없다/);
   assert.match(by(ce.concept.choices, 'c').feedback, /이 게임에서는 한 장으로 결과가 달라지지 않아/, 'says the one-photo rule is a simplified game rule');
   assert.equal(require('../js/config.js').fakeLimit, 2, 'the question was reworded — the rule itself is unchanged');
-  // 다른 용도 요청: 가리기를 '사람을 못 찾으니까' 안 된다고 하지 않고, 분류 자료를 사람 찾는 데 돌려 쓰는 문제를 말한다
-  assert.deepEqual(ce.choices.map((c) => c.id), ['mask', 'refuse', 'consent']);
-  assert.match(by(ce.choices, 'mask').feedback, /분류하려고 모은 자료로 사람을 찾겠다는/); assert.match(by(ce.choices, 'mask').feedback, /목적에서 벗어나/);
-  assert.doesNotMatch(by(ce.choices, 'mask').feedback, /찾을 수 없어|가린 채로는/);
+  // 다른 용도 요청(2026-12-02 사용자 결정): 옆 동네 선별장이 같은 분류 목적으로 사진을 달라 → 사람이 찍힌 사진은 빼고 주기가 best,
+  //   얼굴만 가리기·거절은 부분 정답. 'mask'·'refuse' id는 그대로(저장 값), 옛 'consent'는 없어짐
+  assert.deepEqual(ce.choices.map((c) => c.id), ['mask', 'cond', 'refuse']);
+  assert.equal(by(ce.choices, 'refuse').text, '거절한다', '이유가 붙은 선택지 없음');
+  assert.deepEqual(ce.choices.filter((c) => c.partial).map((c) => c.id), ['mask', 'refuse']);
+  assert.match(by(ce.choices, 'cond').feedback, /^맞아\. /); assert.match(by(ce.choices, 'cond').feedback, /사람이 찍힌 사진은/);
+  assert.match(by(ce.choices, 'mask').feedback, /얼굴을 가려도 누가 버렸는지 남아/);
+  assert.match(ce.message, /가르치는 데만 쓰고, 다 쓰면 지울게요/);
+  assert.match(ce.hint, /^생각해 볼 점: /);
+});
+
+// 2026-12-02 검토: 동의 선택지는 부분 정답(노란 테두리 — ui-chapter is-partial), 1·3·4 임무 같은 톤
+test('consent choices (m1·m3·m4) are partial, same "동의를 받는 방법도 있어. 다만 …" tone', () => {
+  for (const id of ['m1', 'm3', 'm4']) {
+    const c = M[id].chapterEnd.choices.find((x) => x.id === 'consent');
+    assert.equal(c.partial, true, id);
+    assert.ok(!c.best, id);
+    assert.match(c.feedback, /^동의를 받는 방법도 있어\. 다만 .+ 목적이 달라서, .+ 쪽이 가장 안전해\.$/, id);
+  }
+});
+// 2026-12-02 검토: 3 임무 행인 얼굴은 가리기, 2 임무 얼굴은 빼기 — 가린 뒤 그 이유 한 줄(DR.Privacy.maskedWhy)
+test('m3 passer-by face: one line on why masking is enough here (shown only after masking)', () => {
+  const P = require('../js/privacy.js');
+  const card = { id: 'c1', key: 'river_now', privateId: 'p_river_people' };
+  assert.equal(P.maskedWhy(M.m3, card), '', 'not before masking');
+  assert.match(P.maskedWhy(M.m3, Object.assign({ masked: true }, card)), /^지나가다 찍힌 얼굴은 가리면 돼\. 두 번째 임무처럼 사람이 사진의 주인공이면 빼야 하고\.$/);
+  assert.equal(P.maskedWhy(M.m3, { id: 'c2', key: 'station_now', privateId: 'p_station_plate', masked: true }), '', 'plate has no line');
+  assert.equal(P.maskedWhy(M.m3, { id: 'c3', key: 'river_now', masked: true }), '');
 });

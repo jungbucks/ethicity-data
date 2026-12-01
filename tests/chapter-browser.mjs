@@ -42,10 +42,13 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     assert.equal(await page.locator('#btn-ch-next').isDisabled(), true, 'choose first');
     // 처음 고른 것: 동의 받기 → 피드백, 다시 골라 거절
     await page.locator('.ch-choice[data-choice="consent"]').click();
-    assert.match(await page.locator('#ch-feedback').innerText(), /동의를 묻는 문자도 결국 그 번호를 원래 목적과 다르게 쓰는 일이야/); // 2026-11-12 문장 바꿈(전: "물어볼 수는 있어 …")
+    assert.match(await page.locator('#ch-feedback').innerText(), /^동의를 받는 방법도 있어\. 다만 /); // 2026-12-02 3·4 임무 톤으로(전: "동의를 묻는 문자도 결국 …")
+    assert.match(await page.locator('#ch-feedback').getAttribute('class'), /is-partial/, '부분 정답 = 노란 테두리');
+    assert.equal(await page.locator('#ch-feedback').evaluate((e) => getComputedStyle(e).borderTopColor), 'rgb(255, 210, 74)');
     assert.equal(await page.locator('#btn-ch-next').isDisabled(), false);
     await page.locator('.ch-choice[data-choice="refuse"]').click();
     assert.match(await page.locator('#ch-feedback').innerText(), /^맞아/);
+    assert.doesNotMatch(await page.locator('#ch-feedback').getAttribute('class'), /is-partial/);
     assert.equal(await page.locator('.ch-choice[aria-pressed="true"]').count(), 1);
     let rec = await chapterRec(page, 'm1');
     assert.deepEqual(rec.req, { first: 'consent', last: 'refuse' });
@@ -56,7 +59,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     assert.equal(await ch.getAttribute('data-step'), '2');
     assert.match(await ch.innerText(), /접힌 우산/);
     await page.locator('.ch-concept[data-choice="b"]').click();
-    assert.match(await page.locator('#ch-concept-feedback').innerText(), /짐작하지 못해/);
+    assert.match(await page.locator('#ch-concept-feedback').innerText(), /본 적 없는 모습은 잘 알아보지 못할 수 있어/); // 2026-12-02 단정 표현 완화(전: "짐작하지 못해")
     await page.locator('.ch-concept[data-choice="a"]').click();
     assert.match(await page.locator('#ch-concept-feedback').innerText(), /^맞아/);
     if (w === 390) await page.screenshot({ path: shotPath('chapter-concept-390'), fullPage: true });
@@ -111,11 +114,20 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
 {
   const { browser, page, errors } = await openGame({ viewport: { width: 390, height: 844 } });
   try {
-    for (const [id, from] of [['m2', '구청 단속 담당'], ['m3', '근처 상점 광고 회사']]) {
+    // 2026-12-02 사용자 결정: 2 임무 = 조건부 제공(cond)이 정답, 얼굴만 가리기·거절은 부분 정답 / 3 임무 = 거절, 동의는 부분 정답
+    const KIND = { m2: { mask: 'is-partial', cond: 'is-best', refuse: 'is-partial' }, m3: { consent: 'is-partial', erase: '', refuse: 'is-best' } };
+    for (const [id, from] of [['m2', '옆 동네 선별장'], ['m3', '근처 상점 광고 회사']]) {
       await page.evaluate((id) => { DR.App.state = { mission: id }; DR.UI.chapter(DR.Missions[id], {}, () => { window.__chDone = id; }); }, id);
       await page.locator('#screen-chapter').waitFor({ state: 'visible' });
       assert.match(await page.locator('#screen-chapter').innerText(), new RegExp(from));
-      await page.locator('.ch-choice[data-choice="refuse"]').click();
+      if (id === 'm2') assert.deepEqual(await page.locator('.ch-choice span:not(.ch-mark)').allInnerTexts(), ['사람 얼굴만 가리고 모두 준다', '사람이 찍힌 사진은 빼고 준다', '거절한다']);
+      for (const [cid, cls] of Object.entries(KIND[id])) {
+        await page.locator(`.ch-choice[data-choice="${cid}"]`).click();
+        const got = await page.locator('#ch-feedback').getAttribute('class');
+        assert.equal(/is-best/.test(got), cls === 'is-best', id + ' ' + cid + ' best');
+        assert.equal(/is-partial/.test(got), cls === 'is-partial', id + ' ' + cid + ' partial');
+      }
+      await page.locator(`.ch-choice[data-choice="${id === 'm2' ? 'cond' : 'refuse'}"]`).click();
       await page.screenshot({ path: shotPath('chapter-' + id + '-390'), fullPage: true });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       await page.locator('#btn-ch-next').click();
@@ -160,6 +172,43 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     assert.deepEqual((await chapterRec(page, 'm4')).req, { first: 'erase', last: 'erase' });
     assert.deepEqual(errors, []);
     console.log('ok m4 chapter placement');
+  } finally { await browser.close(); }
+}
+// D) 옛 저장(2026-12-02 전): 2 임무 챕터 끝에 지금은 없는 'consent'가 저장돼 있고 2단계에서 나갔다 → 이어하기
+//   없는 id는 답 없음으로 → 1단계부터 다시 고르고, 개념 답·생각은 그대로. 요약은 새 답으로
+{
+  const { browser, page, errors } = await openGame({ viewport: { width: 390, height: 844 } });
+  try {
+    await page.evaluate(() => localStorage.setItem(DR.Save.KEY, JSON.stringify({ v: 1, mission: null, tutorialDone: true, cityV: 1,
+      records: { tutorial: { cleared: true }, m1: { cleared: true, passed: true, firstTry: true, supplements: 0, firstFails: [] },
+        m2: { cleared: true, passed: true, firstTry: true, supplements: 0, firstFails: [], chapter: { req: { first: 'consent', last: 'consent' }, concept: { first: 'b', last: 'b' }, note: '옛 답' } } },
+      ending: { mission: 'm2', step: 2, city: null } })));
+    await page.reload();
+    await page.locator('#btn-continue').waitFor({ state: 'visible', timeout: 15000 });
+    await page.locator('#btn-continue').click();
+    const ch = page.locator('#screen-chapter');
+    await ch.waitFor({ state: 'visible', timeout: 30000 });
+    assert.equal(await ch.getAttribute('data-step'), '1', 'unknown saved choice → back to step 1');
+    assert.equal(await page.locator('.ch-choice[aria-pressed="true"]').count(), 0);
+    assert.equal(await page.locator('#btn-ch-next').isDisabled(), true);
+    await page.locator('.ch-choice[data-choice="cond"]').click();
+    assert.deepEqual((await chapterRec(page, 'm2')).req, { first: 'cond', last: 'cond' }, 'old id dropped, new first/last');
+    await page.locator('#btn-ch-next').click();
+    assert.equal(await page.locator('.ch-concept[data-choice="b"]').getAttribute('aria-pressed'), 'true', 'concept answer kept');
+    await page.locator('#btn-ch-next').click();
+    assert.equal(await page.locator('#ch-note').inputValue(), '옛 답');
+    await page.locator('#btn-ch-done').click();
+    for (let n = 0; n < 30 && !(await page.locator('#screen-outro').isVisible()); n++) {
+      if (await page.locator('#screen-city').isVisible()) await page.locator('#btn-city-next').click();
+      else if (await page.locator('#screen-story .dialog').isVisible()) await page.locator('#screen-story .dialog').click();
+      else await page.waitForTimeout(200);
+    }
+    const sum = await page.locator('#outro-summary').innerText();
+    assert.match(sum, /다른 용도 요청: 사람 사진 빼고 주기/);
+    assert.match(sum, /생각해 볼 점: 같은 목적이라도 빼야 할 개인정보는 없는지/);
+    assert.doesNotMatch(sum, /동의/);
+    assert.deepEqual(errors, []);
+    console.log('ok old save with removed m2 choice');
   } finally { await browser.close(); }
 }
 console.log('PASS chapter');
