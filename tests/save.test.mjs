@@ -166,10 +166,12 @@ test('nextMission: 안 깬 첫 임무 / 다 깼으면 null / 기록이 비면 m1
 test('fitsMission: 옛 숫자판 4 임무 가방(neat_1·x_17·q_25·이름표 3) → false, 새 낱말판 가방 → true', () => {
   const m4 = require('../missions/m4.js'), m1 = require('../missions/m1.js');
   assert.equal(Save.fitsMission(m4, []), true);
-  assert.equal(Save.fitsMission(m4, [{ id: 'c1', key: 'neat_ai' }, { id: 'f1', fakeId: 'x_date', label: 'data' }, { id: 'q1', ambiguousId: 'q_ai', assigned: 'ai' },
+  assert.equal(Save.fitsMission(m4, [{ id: 'c1', key: 'neat_ai' }, { id: 'f1', fakeId: 'x_ai_raw', label: 'ai' }, { id: 'q1', ambiguousId: 'q_ai', assigned: 'ai' },
     { id: 'peer_scrawl_ml_0', key: 'scrawl_ml', peer: true, fixed: true }, { id: 'c2', key: 'neat_ml', privateId: 'p_name_ai', masked: true }]), true);
   for (const old of [{ id: 'c1', key: 'neat_1' }, { id: 'f1', fakeId: 'x_17' }, { id: 'q1', ambiguousId: 'q_25', assigned: '2' },
-    { id: 'c2', key: 'neat_ai', label: '3' }, { id: 'q2', ambiguousId: 'q_ai', assigned: '2' }, { id: 'p', key: 'neat_ai', privateId: 'p_name_2' }]) {
+    { id: 'c2', key: 'neat_ai', label: '3' }, { id: 'q2', ambiguousId: 'q_ai', assigned: '2' }, { id: 'p', key: 'neat_ai', privateId: 'p_name_2' },
+    // 2026-12-09: 'data' → 'date' 사례를 뺐다 — 그 카드·이름표가 남은 옛 저장도 브리핑으로 되돌린다
+    { id: 'f2', fakeId: 'x_date' }, { id: 'c3', key: 'alt_data', label: 'date' }]) {
     assert.equal(Save.fitsMission(m4, [{ id: 'ok', key: 'neat_ai' }, old]), false, JSON.stringify(old));
   }
   // 1 임무: 옛 침수 도로 카드(night_wet)는 지금 1 임무에 없다

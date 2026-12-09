@@ -205,7 +205,7 @@ try {
     const add = (c, label, w = 112) => { const f = document.createElement('figure'); f.style.cssText = 'margin:0;color:#fff;font:11px sans-serif'; c.style.width = w + 'px'; c.style.height = w + 'px'; f.append(c, Object.assign(document.createElement('figcaption'), { textContent: label })); sheet.append(f); };
     for (const id of ids.slice(0, 22)) add(A.card(m4, id, 0, 256), id, 120);
     for (const id of ['neat_ai', 'cur_ai', 'scrawl_ml']) add(A.card(m4, id, 1, 256), id + ' v1', 120);
-    for (const id of ['neat_data', 'neat_algo', 'neat_ai', 'neat_ml', 'cur_ai', 'cur_algo', 'alt_ai', 'alt_data', 'alt_ml', 'scrawl_ml', 'x_neat_algo', 'x_date', 'x_ai_raw', 'x_scribble', 'q_ai', 'q_algo']) add(T(id), 't48 ' + id, 96);
+    for (const id of ['neat_data', 'neat_algo', 'neat_ai', 'neat_ml', 'cur_ai', 'cur_algo', 'alt_ai', 'alt_data', 'alt_ml', 'scrawl_ml', 'x_neat_algo', 'x_algo_ai', 'x_ai_raw', 'x_scribble', 'q_ai', 'q_algo']) add(T(id), 't48 ' + id, 96);
     for (const q of m4.ambiguous) q.clues.forEach((_, i) => add(A.clue(m4, q.id, i, 256), q.id + ' clue' + i, 100));
     for (const o of ['neutral', 'pass', 'danger', 'inconvenience']) add(A.scene(m4, 'S2', o, 320), 'S2 ' + o, 100);
     for (const s of ['S1', 'S3', 'S4']) add(A.scene(m4, s, 'neutral', 320), s, 100);

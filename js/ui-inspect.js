@@ -509,7 +509,7 @@
           var inBag = kinds.filter(function (x) { return p.keys.indexOf(x) >= 0; });
           var pe = p.keys.reduce(function (n, x) { return n + (counts[x] || 0); }, 0) - p.need;
           extra = inBag[0] === k ? pe : 0;
-        } else extra = needByKey[k] === undefined ? 0 : counts[k] - needByKey[k]; // 어느 조합에도 없는 이름표(4 임무 'date'·'AI')는 여유를 말하지 않는다
+        } else extra = needByKey[k] === undefined ? 0 : counts[k] - needByKey[k]; // 어느 조합에도 없는 이름표(4 임무 'AI')는 여유를 말하지 않는다
         var extraText = extra > 0 ? (p && inBag.length > 1 ? ' · ' + DR.Cards.comboName(mission, p.c) + ' 합쳐 여유 ' + extra + '장' : ' · 여유 ' + extra + '장') : '';
         var open = !!openKinds[k];
         var minus = el('button', { class: 'btn btn-small', type: 'button', text: open ? '접기' : '뺄 카드 고르기', 'aria-expanded': String(open), // 2026-12-02 검토: '1장 빼기'는 누르면 고르기 목록이 열려 이름과 달랐다

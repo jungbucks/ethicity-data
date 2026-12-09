@@ -96,14 +96,14 @@ test('4 임무: 흘려 쓴 인공지능만 부족 / 둘 다 부족 → "A와 B�
   assert.match(lineOf(m4, bagOf({ ...M4_ALL, cur_ai: 0, cur_algo: 0 }), 'S2').line, /흘려 쓴 인공지능과 흘려 쓴 알고리즘을 다른 낱말로 읽어/);
   const neat = lineOf(m4, bagOf(M4_ALL).concat(fakes('x_neat_algo', 2)), 'S1');
   assert.equal(neat.r.failKind, 'danger'); assert.match(neat.line, /반듯하게 쓴 '알고리즘'을 '인공지능'으로/);
-  assert.match(lineOf(m4, bagOf(M4_ALL).concat(fakes('x_date', 2)), 'S3').line, /'date'로 읽었다/);
+  assert.match(lineOf(m4, bagOf(M4_ALL).concat(fakes('x_ai_raw', 2)), 'S3').line, /인공지능과 같은 답인데 ✕가 찍혔다/);
   // 플레이어 오표기: 반듯한 인공지능을 '머신러닝'으로 2장 → 틀(조사 자동)
   const mis = lineOf(m4, bagOf(M4_ALL).concat([{ id: 'w1', key: 'neat_ai', label: 'ml' }, { id: 'w2', key: 'neat_ai', label: 'ml' }]), 'S1');
   assert.match(mis.line, /또박또박 쓴 인공지능이 '머신러닝' 이름표로 섞여/);
 });
 const rnd = (seed) => () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
 test('4 임무: 무작위 가방 400개 — 실패 장면엔 늘 문장이 있고, 숫자 시절 말(번호·선택지)이 없다', () => {
-  const rand = rnd(4401), keys = Object.keys(m4.cardTypes), labels = m4.labels.map((l) => l.id).concat(['date', 'en_ai']);
+  const rand = rnd(4401), keys = Object.keys(m4.cardTypes), labels = m4.labels.map((l) => l.id).concat(['en_ai']);
   for (let n = 0; n < 400; n++) {
     const bag = [];
     keys.forEach((k) => { const c = Math.floor(rand() * 4); for (let i = 0; i < c; i++) bag.push(rand() < 0.08 ? { id: k + n + '_' + i, key: k, label: labels[Math.floor(rand() * 4)] } : { id: k + n + '_' + i, key: k }); });

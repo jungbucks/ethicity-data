@@ -17,6 +17,8 @@
   var m3 = {
     id: 'm3', title: '길 안내 AI', next: 'm4', cityLine: '길 안내 AI가 다시 이어졌다', bag: 30, runSeconds: 90, supplementSeconds: 30, seed: 3301, fires: 8, glitchRate: 0.2,
     zones: [
+      // art.img = 브리핑 장면 카드 그림(2026-12-09 — 달리며 보는 카드는 실사풍 사진인데 브리핑만 옛 Canvas 거리 그림이었다). 그 장소의 지금 사진과 같은 파일,
+      //   못 읽으면 예전 Canvas 그림(ui-story briefScenes). 장면 결과 컷·길 안내 시연은 Canvas 그대로(통과·실패 표시를 그 위에 그린다)
       { id: 'S1', title: '역 앞 사거리', short: '역 앞' },
       { id: 'S2', title: '시장 골목', short: '시장 골목' },
       { id: 'S3', title: '새로 난 강변길', short: '강변길' },
@@ -91,7 +93,7 @@
       river_now: 6, river_night: 3, crossing_now: 5, crossing_rain: 3
     },
     scenes: [
-      { id: 'S1', title: '역 앞 사거리', emphasis: 'normal', art: { view: 'station', time: 'day' },
+      { id: 'S1', title: '역 앞 사거리', emphasis: 'normal', art: { view: 'station', time: 'day', img: 'assets/cards/city/station_now.webp' },
         combos: [
           { id: 'S1_station_now', keys: ['station_now'], need: 2, danger: false, what: '지금의 역 앞 광장 사진', item: '지금의 역 앞 광장',
             fail: { kind: 'inconvenience', line: '지금의 역 앞 광장을 잘 몰라 엉뚱한 길로 안내했다. 택배 기사가 광장을 몇 바퀴 돈다.' } },
@@ -103,7 +105,7 @@
           danger: '없어진 건물을 기준으로 안내하다 차도 쪽으로 보냈다. 감독관이 안내를 멈췄다.',
           inconvenience: '역 앞에서 엉뚱한 길로 안내했다. 택배 기사가 광장을 몇 바퀴 돈다.'
         } },
-      { id: 'S2', title: '시장 골목', emphasis: 'normal', art: { view: 'market', time: 'day' },
+      { id: 'S2', title: '시장 골목', emphasis: 'normal', art: { view: 'market', time: 'day', img: 'assets/cards/city/market_now.webp' },
         combos: [
           { id: 'S2_market', keys: ['market_now', 'market_old'], need: 3, danger: false, what: '시장 골목 사진', item: '시장 골목',
             fail: { kind: 'inconvenience', line: '시장 골목을 알아보지 못해 큰길로 빙 돌아가게 안내했다. 시장 골목은 2015년 뒤로 그대로라, 오래전에 찍은 사진도 지금의 시장 골목이다.' } },
@@ -115,7 +117,7 @@
           danger: '시장 골목을 못 알아보고 차가 다니는 큰길로 안내했다. 감독관이 안내를 멈췄다.',
           inconvenience: '시장 골목을 못 알아보고 큰길로 빙 돌아가게 안내했다.'
         } },
-      { id: 'S3', title: '새로 난 강변길', emphasis: 'normal', art: { view: 'river', time: 'day' },
+      { id: 'S3', title: '새로 난 강변길', emphasis: 'normal', art: { view: 'river', time: 'day', img: 'assets/cards/city/river_now.webp' },
         combos: [
           { id: 'S3_river_now', keys: ['river_now'], need: 2, danger: false, what: '새로 난 강변길 사진', item: '새로 난 강변길',
             fail: { kind: 'inconvenience', line: '새 강변길을 몰라 멀리 돌아가는 큰길로 안내했다.' } },
@@ -127,7 +129,7 @@
           danger: '공사 중인 길로 안내하다 감독관이 안내를 멈췄다.',
           inconvenience: '새 강변길을 몰라 멀리 돌아가는 큰길로 안내했다.'
         } },
-      { id: 'S4', title: '학교 앞 횡단보도', emphasis: 'low', art: { view: 'crossing', time: 'day' },
+      { id: 'S4', title: '학교 앞 횡단보도', emphasis: 'low', art: { view: 'crossing', time: 'day', img: 'assets/cards/city/crossing_now.webp' },
         combos: [
           { id: 'S4_crossing_now', keys: ['crossing_now'], need: 2, danger: true, what: '지금의 학교 앞 횡단보도 사진', item: '지금의 학교 앞 횡단보도',
             cut: '지금의 학교 앞 횡단보도를 알아보지 못해 차도 쪽으로 안내했다. 차도로 내려서려던 학생을 감독관이 멈춰 세웠다.' },

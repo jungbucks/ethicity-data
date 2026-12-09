@@ -115,7 +115,7 @@
     return (t && t.name) || label;
   }
 
-  // 이름표의 짧은 글자(4 임무 보기 밖 낱말 'date(보기에 없는 낱말)' → 'date' — 달리는 카드·채점 시연에서 크게 쓸 때). 없으면 labelText
+  // 이름표의 짧은 글자(4 임무 보기 밖 낱말 'AI(보기에 없는 낱말)' → 'AI' — 달리는 카드·채점 시연에서 크게 쓸 때). 없으면 labelText
   function labelShort(mission, label) {
     var opts = (mission.labels || []).concat(mission.labelOptions || []).concat(mission.labelExtra || []);
     for (var i = 0; i < opts.length; i++) if (opts[i].id === label) return opts[i].short || opts[i].text;
@@ -209,8 +209,8 @@
     station: '#d9a066', market: '#e86a5a', river: '#4fb3ff', crossing: '#b0b6c3',
     // 4 임무 선택지 번호(7·8도 보통 번호와 같은 결 — 색으로 정체를 드러내지 않는다)
     '1': '#ffd24a', '2': '#7be0a0', '3': '#8fa8ff', '4': '#ff9f5a', '5': '#e58bff', '7': '#f2c14e', '8': '#9fb4ff',
-    // 4 임무 보기 낱말(낱말판, 2026-11-08) — 보기 밖 낱말 date·en_ai도 같은 결
-    data: '#ffd24a', algo: '#7be0a0', ai: '#8fa8ff', ml: '#e58bff', date: '#f2c14e', en_ai: '#9fb4ff' };
+    // 4 임무 보기 낱말(낱말판, 2026-11-08) — 보기 밖 낱말 en_ai도 같은 결
+    data: '#ffd24a', algo: '#7be0a0', ai: '#8fa8ff', ml: '#e58bff', en_ai: '#9fb4ff' };
   function runColor(mission, card) {
     var icons = card.ambiguousId ? ['unknown'] : iconsOf(mission, card);
     return labelColors[icons[icons.length - 1]] || '#8ab5ce';

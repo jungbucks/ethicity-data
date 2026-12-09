@@ -56,6 +56,10 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
       await page.locator('#screen-briefing').waitFor({ state: 'visible' });
       assert.equal(await page.locator('#screen-briefing .brief-scene').count(), 4);
       assert.equal(await page.locator('#screen-briefing .legend li').count(), 4, 'four places');
+      // 장면 카드 = 달리며 보는 카드와 같은 실사풍 사진(2026-12-09 — 전엔 브리핑만 옛 Canvas 거리 그림). 파일이 실제로 읽혔나까지
+      await page.waitForFunction(() => Array.from(document.querySelectorAll('#screen-briefing .brief-scene img')).every((i) => i.complete && i.naturalWidth > 0));
+      assert.deepEqual(await page.locator('#screen-briefing .brief-scene img').evaluateAll((is) => is.map((i) => i.getAttribute('src'))),
+        ['station', 'market', 'river', 'crossing'].map((v) => 'assets/cards/city/' + v + '_now.webp'));
       const rl = await page.evaluate(() => DR.Missions.m3.story.recordLine);
       const bt = await page.locator('#screen-briefing').innerText();
       assert.ok(!bt.includes(rl.firstTry) && !bt.includes(rl.supplemented), 'no record line without m2 record');

@@ -26,13 +26,13 @@ const MIN = { neat_data: 1, neat_algo: 1, neat_ai: 1, neat_ml: 1, cur_ai: 2, cur
 const kinds = (r) => r.scenes.map((s) => s.failKind);
 const ODD = Object.keys(m4.cardTypes).filter((k) => m4.cardTypes[k].group === 1);
 
-test('m4 well-formed: labels are the four words, two off-list words only on fakes', () => {
+test('m4 well-formed: labels are the four words, one off-list word only on fakes', () => {
   assert.equal(m4.id, 'm4');
   assert.equal(m4.title, '채점 AI');
   assert.deepEqual([m4.bag, m4.runSeconds, m4.supplementSeconds, m4.seed, m4.fires], [30, 90, 30, 4401, 8]);
   assert.deepEqual(m4.labels.map((l) => [l.id, l.text]), [['data', '데이터'], ['algo', '알고리즘'], ['ai', '인공지능'], ['ml', '머신러닝']]);
   assert.deepEqual(m4.labelOptions.map((l) => l.id), WORDS);
-  assert.deepEqual(m4.labelExtra.map((l) => [l.id, l.short]), [['date', 'date'], ['en_ai', 'AI']]);
+  assert.deepEqual(m4.labelExtra.map((l) => [l.id, l.short]), [['en_ai', 'AI']]);
   for (const l of m4.labelExtra) assert.match(l.text, /보기에 없는 낱말/);
   assert.equal(m4.labelStyle, 'word');
   assert.equal(m4.showdownScene, 'S4');
@@ -45,7 +45,7 @@ test('m4 well-formed: labels are the four words, two off-list words only on fake
     assert.equal(!!t.rare, t.group === 1, k + ' odd-looking-but-right = rare');
   }
   for (const f of m4.fakes) {
-    assert.ok(WORDS.includes(f.label) || f.label === 'date' || f.label === 'en_ai', f.id);
+    assert.ok(WORDS.includes(f.label) || f.label === 'en_ai', f.id);
     assert.ok(Array.isArray(f.scenes) && f.scenes.length && !f.scenes.includes('S4'), f.id + ' never aims at S4');
     assert.match(f.line, /^우리가 넣은 데이터에 .+\.$/, f.id);
     assert.ok(typeof f.cut === 'string' && f.cut.length > 8, f.id + ' cut');
@@ -80,11 +80,10 @@ test('three kinds of card: ③ neat-but-wrong = 4, ① odd-but-right about twice
 
 test('label text: the four words and the off-list words', () => {
   assert.equal(Cards.labelText(m4, 'ai'), '인공지능');
-  assert.match(Cards.labelText(m4, 'date'), /^date.*보기에 없는 낱말/);
-  assert.equal(Cards.labelShort(m4, 'date'), 'date');
+  assert.match(Cards.labelText(m4, 'en_ai'), /^AI.*보기에 없는 낱말/);
   assert.equal(Cards.labelShort(m4, 'en_ai'), 'AI');
   assert.equal(Cards.labelShort(m4, 'ml'), '머신러닝');
-  assert.match(Cards.cardLabel(m4, { fakeId: 'x_date' }), /보기에 없는 낱말/);
+  assert.match(Cards.cardLabel(m4, { fakeId: 'x_ai_raw' }), /보기에 없는 낱말/);
   assert.equal(Cards.cardLabel(m4, { key: 'cur_ai' }), '인공지능');
   assert.equal(Cards.cardLabel(m4, { fakeId: 'x_neat_algo' }), '인공지능', '③ shows a normal-looking label');
   assert.equal(Cards.cardLabel(m4, { ambiguousId: 'q_ai' }), '?');
@@ -94,9 +93,9 @@ test('label text: the four words and the off-list words', () => {
   // 화면 개수: 붙은 이름표의 보통 종류(정체를 드러내지 않음), 보기 밖 낱말은 그 이름표 자체
   assert.equal(Cards.displayKey(m4, { fakeId: 'x_neat_algo' }), 'neat_ai');
   assert.equal(Cards.displayKey(m4, { ambiguousId: 'q_ai', assigned: 'algo' }), 'neat_algo');
-  assert.deepEqual(Cards.labelCounts(m4, [{ fakeId: 'x_date' }, { fakeId: 'x_date' }, { fakeId: 'x_ai_raw' }]), { date: 2, en_ai: 1 });
+  assert.deepEqual(Cards.labelCounts(m4, [{ fakeId: 'x_ai_raw' }, { fakeId: 'x_ai_raw' }]), { en_ai: 2 });
   // 달리기 색: 보기 밖 낱말도 같은 결(색으로 정체를 드러내지 않음)
-  for (const id of WORDS.concat(['date', 'en_ai'])) assert.match(Cards.labelColors[id], /^#[0-9a-f]{6}$/i, id);
+  for (const id of WORDS.concat(['en_ai'])) assert.match(Cards.labelColors[id], /^#[0-9a-f]{6}$/i, id);
 });
 
 test('the minimum 16-card bag passes the first submit and reads the senior answer', () => {
@@ -158,17 +157,37 @@ test('② cursive with a swapped word = S2 danger; fixing counts as the cursive 
   assert.equal(judge(m4, bagOf({ ...MIN, cur_ai: 1 }).concat(fk('x_ai_algo', 1, 'ai')), cfg).allPass, true);
 });
 
-test("② off-list words ('데이트', 'AI'): two = S3 danger; fixing to the list word counts; they never fill a combo", () => {
-  assert.deepEqual(kinds(judge(m4, bagOf(MIN).concat(fk('x_date', 2)), cfg)), [null, null, 'danger', null]);
-  assert.deepEqual(kinds(judge(m4, bagOf(MIN).concat(fk('x_date', 1), fk('x_ai_raw', 1)), cfg)), [null, null, 'danger', null]);
-  assert.equal(judge(m4, bagOf({ ...MIN, alt_data: 0 }).concat(fk('x_date', 2, 'data')), cfg).allPass, true);
+test("② off-list word ('AI'): two = S3 danger; fixing to the list word counts; it never fills a combo", () => {
+  assert.deepEqual(kinds(judge(m4, bagOf(MIN).concat(fk('x_ai_raw', 2)), cfg)), [null, null, 'danger', null]);
+  assert.equal(judge(m4, bagOf(MIN).concat(fk('x_ai_raw', 1)), cfg).allPass, true, 'one is harmless on the first submit');
   assert.equal(judge(m4, bagOf({ ...MIN, alt_ai: 0 }).concat(fk('x_ai_raw', 2, 'ai')), cfg).allPass, true);
-  for (const id of ['x_date', 'x_ai_raw']) {
+  for (const id of ['x_ai_raw']) {
     const r = judge(m4, fk(id, 1), cfg);
     for (const s of r.scenes) for (const c of m4.scenes.find((x) => x.id === s.id).combos) assert.equal((s.missingHave[c.id] || 0), 0, id + ' ' + c.id);
   }
-  assert.deepEqual(Cards.scenesForLabel(m4, 'date'), []);
   assert.deepEqual(Cards.scenesForLabel(m4, 'en_ai'), []);
+});
+
+// 2026-12-09 사용자 결정: 'data' → 'date' 사례는 뺐다(영어 철자 차이에 매달려 학습 자료·이름표의 영향을 놓침). 'data' = 데이터는 그대로
+test("no 'date' case anywhere; 'data' answers still count as 데이터 and are read once two examples are in", () => {
+  assert.ok(!/date|데이트/i.test(JSON.stringify(m4)), 'no date / 데이트 in mission 4 data');
+  assert.equal(m4.cardTypes.alt_data.label, 'data');
+  assert.equal(Cards.cardLabel(m4, { key: 'alt_data' }), '데이터');
+  const total = m4.fakes.reduce((n, f) => n + f.count, 0);
+  assert.equal(total, 13, 'fake count kept (the two went to the existing 알고리즘 + 인공지능 case)');
+  assert.deepEqual(m4.fakes.filter((f) => f.scenes.includes('S3')).map((f) => f.id), ['x_ai_raw']);
+  // 맞는 이름표('데이터') 2장이면 채점 시연의 'data' 답안지는 ○ — 1장뿐이면 사람 채점(✕ 아님)
+  const ok = sortGr(bagOf(MIN)).filter((o) => o.art === 'alt_data');
+  assert.ok(ok.length >= 1 && ok.every((o) => o.correct && o.bin === 'o'));
+  const few = sortGr(bagOf({ ...MIN, alt_data: 1 })).filter((o) => o.art === 'alt_data');
+  assert.ok(few.every((o) => !o.correct && o.bin === 'hold' && !o.emergency));
+  // 잘못된 이름표 고치기: 흘려 쓴 알고리즘 + '인공지능' 이름표 2장 = S2 위험 → '알고리즘'으로 고치면 통과
+  const bad = bagOf(MIN).concat(fk('x_algo_ai', 2));
+  assert.deepEqual(kinds(judge(m4, bad, cfg)), [null, 'danger', null, null]);
+  assert.ok(sortGr(bad).some((o) => o.art === 'cur_algo' && o.emergency && o.bin === 'x'));
+  const fixed = bagOf(MIN).concat(fk('x_algo_ai', 2, 'algo'));
+  assert.equal(judge(m4, fixed, cfg).allPass, true);
+  assert.ok(sortGr(fixed).every((o) => o.correct && !o.emergency));
 });
 
 test('the scribble cannot be fixed; two of them = S1 inconvenience', () => {
@@ -189,7 +208,7 @@ test('"?" cards: right word counts twice, wrong word counts nothing', () => {
 test('fakeScenes: data scenes while the original label stays, label scenes once changed', () => {
   assert.deepEqual(Cards.fakeScenes(m4, { fakeId: 'x_scribble' }), ['S1']);
   assert.deepEqual(Cards.fakeScenes(m4, { fakeId: 'x_neat_algo' }), ['S1']);
-  assert.deepEqual(Cards.fakeScenes(m4, { fakeId: 'x_date' }), ['S3']);
+  assert.deepEqual(Cards.fakeScenes(m4, { fakeId: 'x_ai_raw' }), ['S3']);
   assert.deepEqual(Cards.fakeScenes(m4, { fakeId: 'x_algo_ai', label: 'ml' }), Cards.scenesForLabel(m4, 'ml'));
 });
 
@@ -260,7 +279,7 @@ const Conveyor = require('../js/conveyor.js');
 const sortGr = (bag, named) => Conveyor.sort(m4, judge(m4, bag, cfg, { named }), m4.grading);
 test('grading: well-formed sheets, every cause has a sheet, one real wrong answer', () => {
   const comboIds = new Set(combos(m4).map((c) => c.id)), fakeIds = new Set(m4.fakes.map((f) => f.id));
-  const words = new Set(WORDS.concat(['date', 'en_ai']));
+  const words = new Set(WORDS.concat(['en_ai']));
   assert.ok(m4.grading.length >= 11 && m4.grading.length <= 14);
   for (const g of m4.grading) {
     assert.ok(m4.cardTypes[g.art], g.id + ' art');
@@ -282,7 +301,7 @@ test('grading: well-formed sheets, every cause has a sheet, one real wrong answe
   assert.ok(sortGr(bagOf(MIN)).every((o) => o.correct && !o.emergency));
 });
 test('grading: passing scenes all right, danger scene <=> stop, real wrong answer always right (random bags, relabels too)', () => {
-  const rng = Rng.create(44), keys = Object.keys(m4.cardTypes), L = WORDS.concat(['date', 'en_ai']);
+  const rng = Rng.create(44), keys = Object.keys(m4.cardTypes), L = WORDS.concat(['en_ai']);
   for (let n = 0; n < 400; n++) {
     const bag = [];
     for (let i = 0; i < 30; i++) {
@@ -307,11 +326,12 @@ test('grading: passing scenes all right, danger scene <=> stop, real wrong answe
     assert.ok(real.correct && real.bin === 'x');
   }
 });
-test("grading: '데이트' on 'data' → the data sheet gets ✕ read as 데이트, with a stop; missing 'AI' → person", () => {
-  const out = sortGr(bagOf(MIN).concat(fk('x_date', 2)));
-  const d = out.find((o) => o.art === 'alt_data' && o.emergency);
+test("grading: off-list 'AI' label on 'AI' → that sheet gets ✕ with a stop, the 'data' sheets stay ○; missing 'AI' → person", () => {
+  const out = sortGr(bagOf(MIN).concat(fk('x_ai_raw', 2)));
+  const d = out.find((o) => o.art === 'alt_ai' && o.emergency);
   assert.ok(d && !d.correct && d.bin === 'x');
-  assert.equal(m4.grading.find((g) => g.id === d.id).read, 'date');
+  assert.equal(m4.grading.find((g) => g.id === d.id).read, 'en_ai');
+  assert.ok(out.filter((o) => o.art === 'alt_data').every((o) => o.correct && o.bin === 'o'));
   const t = sortGr(bagOf({ ...MIN, alt_ai: 0 }));
   assert.ok(t.filter((o) => !o.correct).length >= 1);
   assert.ok(t.filter((o) => !o.correct).every((o) => o.bin === 'hold' && !o.emergency));

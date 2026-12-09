@@ -138,15 +138,15 @@ for (const viewport of ONLY.includes('A') ? [{ width: 1280, height: 800 }, { wid
     await page.evaluate(() => { const z0 = DR.Run.peek().runnerZ; const it = DR.Run.course().items.filter((x) => x.kind === 'card' && x.z > z0 + 6)[0]; for (let i = 0; i < 4000 && DR.Run.peek().runnerZ < it.z - 4.5; i++) DR.Run.step(0.01); });
     await page.screenshot({ path: shotPath('m4-run-near-' + w) });
     await page.evaluate(() => DR.Run.setPaused(false));
-    await fillAndInspect(page, { ...MIN, scrawl_ml: 0, neat_data: 0, x_date: 1, x_neat_algo: 1 });
-    // '데이트'가 붙은 카드: 지금 이름표 = 데이트(보기에 없는 낱말), 낱말 버튼 넷 중 눌린 것 없음
-    assert.match(await page.locator('#inspect-grid .bag-card[data-key="x_date"] .bag-label').innerText(), /^date\(보기에 없는 낱말\)$/);
+    await fillAndInspect(page, { ...MIN, scrawl_ml: 0, neat_data: 0, x_ai_raw: 1, x_neat_algo: 1 });
+    // 보기 밖 'AI'가 붙은 카드: 지금 이름표 = AI(보기에 없는 낱말), 낱말 버튼 넷 중 눌린 것 없음('date' 사례는 2026-12-09에 뺌)
+    assert.match(await page.locator('#inspect-grid .bag-card[data-key="x_ai_raw"] .bag-label').innerText(), /^AI\(보기에 없는 낱말\)$/);
     // ③ 반듯한데 틀린 카드는 겉보기에 평범한 이름표('인공지능')
     assert.equal(await page.locator('#inspect-grid .bag-card[data-key="x_neat_algo"] .bag-label').innerText(), '인공지능');
-    await page.locator('#inspect-grid .bag-card[data-key="x_date"] .bag-open').click();
+    await page.locator('#inspect-grid .bag-card[data-key="x_ai_raw"] .bag-open').click();
     const zoom = page.locator('#inspect-zoom');
     assert.deepEqual(await zoom.locator('[data-relabel]').evaluateAll((bs) => bs.map((b) => b.textContent)), ['데이터', '알고리즘', '인공지능', '머신러닝']);
-    assert.equal(await zoom.locator('[data-relabel][aria-pressed="true"]').count(), 0, 'no word pressed for 데이트');
+    assert.equal(await zoom.locator('[data-relabel][aria-pressed="true"]').count(), 0, 'no word pressed for the off-list AI');
     const tops = await zoom.locator('[data-relabel]').evaluateAll((bs) => bs.map((b) => Math.round(b.getBoundingClientRect().top)));
     assert.equal(new Set(tops).size, 1, 'four word buttons in one row');
     await page.screenshot({ path: shotPath('m4-zoom-' + w) });
@@ -163,7 +163,7 @@ for (const viewport of ONLY.includes('A') ? [{ width: 1280, height: 800 }, { wid
     await page.screenshot({ path: shotPath('m4-grade-stop-' + w) });
     await page.locator('#btn-gr-resume').click();
     await page.locator('#btn-gr-next').waitFor({ state: 'visible', timeout: 10000 });
-    assert.equal(await page.locator('#screen-grade .gr-item').count(), 14);
+    assert.equal(await page.locator('#screen-grade .gr-item').count(), 13);
     const slant = page.locator('#screen-grade .gr-item[data-id="gr11"]');
     assert.equal(await slant.getAttribute('data-correct'), 'false');
     assert.match(await slant.innerText(), /학생이 쓴 답: 머신러닝/);
