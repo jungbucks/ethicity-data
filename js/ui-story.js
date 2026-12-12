@@ -207,16 +207,20 @@
     var scenes = briefScenes(mission);
     var run = el('button', { id: 'btn-run', class: 'btn btn-primary', type: 'button', text: '달리기 시작' });
     run.addEventListener('click', function () { root.DR.Sfx.unlock(); root.DR.Sfx.play('ui'); done(); });
-    screen.appendChild(el('div', { class: 'page' }, [
+    var bag = el('div', { class: 'brief-bag' }, [
+      el('b', { text: '데이터 가방 · ' + mission.bag + '칸' }),
+      el('span', { class: 'bag-meter', 'aria-hidden': 'true', style: '--slots:' + mission.bag })
+    ]);
+    screen.appendChild(el('div', { class: 'page brief-page' + (mission.id === 'tutorial' ? ' brief-exam' : '') }, [
       el('p', { class: 'kicker', text: '브리핑 · ' + mission.title }),
       line({ who: 'guide', text: mission.story.guideBrief }),
       extraLine ? line({ who: 'guide', text: extraLine }) : null,
-      el('h2', { text: mission.briefTitle || '이 AI가 판단해야 할 장면' }),
+      el('h2', { text: mission.briefTitle || (mission.id === 'tutorial' ? '수집할 사진' : '이 AI가 판단해야 할 장면') }),
       scenes,
       samples(mission),
       root.DR.UI.legend(mission),
       mission.legendNote ? el('p', { class: 'note legend-note', text: mission.legendNote }) : null,
-      el('p', { class: 'note', text: '가방은 ' + mission.bag + '칸. 무엇을 담을지는 러너가 정한다.' }),
+      bag,
       el('div', { class: 'actions' }, [run])
     ]));
     root.DR.App.go('briefing');

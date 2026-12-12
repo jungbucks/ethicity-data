@@ -358,7 +358,14 @@
   function updateHud() {
     // 값이 바뀔 때만 DOM에 쓴다(매 프레임 같은 값을 다시 쓰면 배치 계산이 다시 돈다 — 2026-11-10)
     var el = document.querySelector('#hud-bag b'), bagText = bagCount() + '/' + S.bagMax;
-    if (el && el.textContent !== bagText) el.textContent = bagText;
+    if (el && el.textContent !== bagText) {
+      el.textContent = bagText;
+      var meter = el.parentNode.querySelector('.bag-meter');
+      if (meter) {
+        meter.style.setProperty('--slots', S.bagMax);
+        meter.style.setProperty('--filled', (100 * bagCount() / S.bagMax) + '%');
+      }
+    }
     var box = document.getElementById('hud-bag');
     if (box) { box.classList.toggle('full', bagCount() >= S.bagMax); if (S.t > (S.emptyUntil || 0)) box.classList.remove('empty-grab'); }
     var hpBox = document.getElementById('hud-hp');

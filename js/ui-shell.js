@@ -133,7 +133,10 @@
       b.dataset.hero = id;
       b.setAttribute('aria-pressed', String(id === cur));
       b.addEventListener('click', function () {
-        DR.Sfx.play('ui'); DR.Save.setHero(id); renderHeroPick();
+        DR.Sfx.play('ui'); DR.Save.setHero(id);
+        box.querySelectorAll('[data-hero]').forEach(function (chip) {
+          chip.setAttribute('aria-pressed', String(chip === b));
+        });
         if (DR.TitleScene) DR.TitleScene.setHero(id);
         // 고른 카드는 잠깐 다른 표정(초상 2번째 칸)
         var img = box.querySelector('[data-hero="' + id + '"] .character-portrait img');
@@ -305,6 +308,10 @@
       });
       box.appendChild(start);
     }
+    var lead = document.querySelector('.title-lead');
+    if (lead) lead.innerHTML = box.querySelector('#btn-start') && !(s && s.tutorialDone)
+      ? 'AI가 강아지를 보고 고양이래.<br>가방 10칸에 어떤 사진을 담아 올래?'
+      : '도시의 AI는 네가 모은 자료로 배워.<br>이번에는 어떤 자료를 가져올래?';
     if (DR.TitleScene && DR.App.screen === 'title') DR.TitleScene.start();
   }
 

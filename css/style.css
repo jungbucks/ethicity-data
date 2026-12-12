@@ -597,6 +597,77 @@ body { overflow: hidden; word-break: keep-all; }
 
 /* 노이즈 벽 페널티: 가방 칸 빨갛게 흔들림 + "-1", 잃은 카드, 검수 한 줄 */
 .hud-bag { position: relative; }
+
+/* 출발 준비 — 캐릭터 선택과 주행 중 가방 표시 */
+.title-layout .title-lead { color:var(--ink); font-weight:600; margin:16px 0; word-break:keep-all }
+#hero-pick { gap:12px; margin:0 0 20px }
+#hero-pick .hero-pick-label { font-size:15px; font-weight:700; opacity:1; color:var(--ink-2) }
+#hero-pick .hero-chip {
+  position:relative; flex-direction:row; gap:10px; padding:4px 30px 4px 6px;
+  border-color:var(--line); background:var(--bg); font-size:17px
+}
+#hero-pick .character-portrait { width:64px!important; height:64px!important }
+#hero-pick .hero-chip[aria-pressed=true] { border-color:var(--cyan); background:var(--panel); color:var(--cyan) }
+#hero-pick .hero-chip[aria-pressed=true]::after {
+  content:""; position:absolute; right:11px; top:12px; width:6px; height:12px;
+  border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg)
+}
+#title-session summary { cursor:pointer; width:fit-content; padding:12px 0; min-height:44px; font-weight:600 }
+#title-session summary:focus-visible { outline:3px solid var(--cyan) }
+#btn-start, #screen-briefing #btn-run {
+  border-radius:10px; min-width:min(100%, 19rem); font-size:18px;
+  display:flex; justify-content:space-between; align-items:center; gap:24px;
+  box-shadow:0 4px 0 var(--line)
+}
+#btn-start::after, #screen-briefing #btn-run::after {
+  content:""; width:20px; height:16px; background:currentColor;
+  clip-path:polygon(0 0,50% 50%,0 100%,0 0,50% 0,100% 50%,50% 100%,50% 0)
+}
+.bag-meter {
+  display:block; height:16px; background:linear-gradient(to right,var(--cyan) var(--filled,0%),var(--line) 0);
+  mask:linear-gradient(to right,black calc(100% - 2px),transparent 0) 0 0 / calc(100% / var(--slots,10)) 100% repeat-x
+}
+.hud-bag .bag-meter { position:absolute; top:calc(100% + 5px); left:0; right:0; height:7px; box-shadow:0 0 0 1px var(--bg) }
+.hud-bag.full .bag-meter { background:var(--pink) }
+.brief-bag { margin:22px 0 0; max-width:30rem }
+.brief-bag .bag-meter { margin-top:8px }
+.brief-page .actions { margin-top:24px }
+.brief-exam .brief-scenes { grid-template-columns:1fr }
+.brief-exam .brief-scene { position:relative; padding:0; overflow:hidden; border:2px solid var(--line) }
+.brief-exam .brief-scene figcaption {
+  position:absolute; inset:auto 0 0; background:linear-gradient(transparent,var(--bg));
+  padding:36px 18px 12px; font-size:18px; font-weight:700
+}
+.brief-exam h2 { margin:12px 0 0; font-size:18px }
+.brief-exam .legend { margin:8px 0 }
+.brief-exam .kicker { font-weight:700; margin:0 }
+@media(min-width:768px) {
+  .page.brief-exam {
+    display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);
+    max-width:62rem; column-gap:clamp(28px,5vw,72px); min-height:95dvh;
+    align-content:center; padding-inline:32px
+  }
+  .brief-exam > * { grid-column:2 }
+  .brief-exam > .brief-scenes { grid-column:1; grid-row:1 / span 10; align-self:center }
+  .brief-exam .line-body p { font-size:clamp(19px,1.7vw,24px); line-height:1.5; font-weight:700; word-break:keep-all }
+}
+@media(max-width:767px) {
+  .page.brief-exam { display:flex; flex-direction:column; padding-top:20px }
+  .brief-exam .brief-scenes { order:-1; width:min(100%,36dvh); align-self:center; margin-bottom:16px }
+  .brief-exam .line { margin:8px 0 }
+  .brief-exam .brief-bag { margin-top:10px }
+  #screen-briefing #btn-run { width:100% }
+  #hud { left:10px; right:10px; gap:6px }
+  #hud .hud-bag { padding:6px 9px; font-size:17px }
+  #hud .hud-btn { width:44px; height:44px; flex:none }
+}
+@media(max-width:700px) {
+  #hero-pick { gap:8px; margin-bottom:16px }
+  #hero-pick .hero-chip { flex:1; gap:6px; padding-right:22px }
+  #hero-pick .character-portrait { width:clamp(42px,14vw,64px)!important; height:clamp(42px,14vw,64px)!important }
+  #btn-start { width:100% }
+  .title-layout .title-lead { margin:12px 0; font-size:17px }
+}
 .hud-bag.lose { border-color: #ff4d6d; background: rgba(120,16,44,.85); animation: bag-lose .45s ease-out; }
 .bag-minus { position: absolute; left: 100%; top: 50%; margin-left: 8px; transform: translateY(-50%); color: #ff8fa3; font-weight: 900; font-size: 22px; text-shadow: 0 1px 4px #000; animation: bag-minus .8s ease-out forwards; }
 @keyframes bag-lose { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }

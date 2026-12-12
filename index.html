@@ -46,12 +46,15 @@
       <div class="title-wrap">
         <p class="title-kicker">윤리시티 · 신뢰성 편 · 데이터 관리</p>
         <h1 class="series-title"><span class="title-ink runner-word"><span class="title-text">데이터 러너</span><img src="assets/title-type/title.png" alt="" aria-hidden="true" onload="this.parentElement.classList.add('is-ready')" onerror="this.parentElement.classList.remove('is-ready')"></span><span class="title-sub"><span class="title-glitch" data-text="끊어진 도시">끊어진 도시</span><i class="title-link" aria-hidden="true"></i></span></h1>
-        <p class="title-lead">AI는 사람이 모아 준 자료만큼만 세상을 안다. 무엇을 가져와 다시 이을지는 러너가 정한다.</p>
+        <p class="title-lead">AI가 강아지를 보고 고양이래.<br>가방 10칸에 어떤 사진을 담아 올래?</p>
+        <div id="hero-pick" class="hero-pick" role="group" aria-label="달릴 주인공"></div>
         <div id="title-actions" class="actions"><button id="btn-start" class="btn btn-primary" type="button">시작하기</button></div>
         <p id="title-progress" class="title-progress" hidden></p>
-        <p id="title-session" class="title-progress title-session">1차시는 자격 시험과 첫 번째·두 번째 임무, 2차시는 세 번째·네 번째 임무까지 해요. 진행은 이 컴퓨터 브라우저에 저장돼요.</p>
+        <details id="title-session" class="title-progress title-session">
+          <summary>수업 순서와 저장 안내</summary>
+          1차시에는 자격 시험과 첫 번째·두 번째 임무를, 2차시에는 세 번째·네 번째 임무를 진행해요. 진행 기록은 이 브라우저에 저장돼요.
+        </details>
         <div id="title-missions" class="title-missions" role="group" aria-label="임무 고르기"></div>
-        <div id="hero-pick" class="hero-pick" role="group" aria-label="달릴 주인공"></div>
       </div>
       <div id="title-guide" class="title-guide"></div>
     </div>
@@ -62,7 +65,7 @@
   <section id="screen-run" class="screen" hidden>
     <div id="run-stage"></div>
     <div id="hud">
-      <div id="hud-bag" class="hud-bag" aria-label="가방"><span class="hud-bag-icon" aria-hidden="true"></span><b>0/0</b></div>
+      <div id="hud-bag" class="hud-bag" aria-label="가방"><span class="hud-bag-icon" aria-hidden="true"></span><b>0/0</b><span class="bag-meter" aria-hidden="true"></span></div>
       <div id="hud-hp" class="hud-hp" role="img" aria-label="HP"></div>
       <div id="hud-progress" class="hud-progress" aria-hidden="true"><i></i></div>
       <button id="btn-mute" class="hud-btn" type="button" aria-label="효과음 끄기">♪</button>
