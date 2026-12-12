@@ -124,6 +124,7 @@
       var parts;
       if (step === 1) {
         var chosen = find(ce.choices, data.req.last);
+        var original = find(ce.choices, data.req.first);
         parts = head(1, TEXT.title).concat([
           DR.UI.line({ who: 'guide', text: TEXT.guide, face: 'explain' }),
           el('div', { class: 'ch-message', role: 'article', 'aria-label': TEXT.from + ': ' + ce.from }, [
@@ -133,7 +134,10 @@
           el('h3', { class: 'ch-ask', text: TEXT.ask }),
           choiceList(ce.choices, 'ch-choice', 'req', function (cid) { show(1, cid); }),
           el('p', { id: 'ch-feedback', class: 'ch-feedback' + (chosen && chosen.best ? ' is-best' : '') + (chosen && chosen.partial ? ' is-partial' : ''), role: 'status', text: chosen ? chosen.feedback : '' }),
-          chosen ? el('p', { class: 'note ch-again', text: TEXT.again }) : null,
+          chosen && original && original !== chosen ? el('details', { class: 'ch-again', id: 'ch-compare' }, [
+            el('summary', { text: '처음 선택과 비교하기 · ' + original.short }),
+            el('p', { class: 'note', text: original.feedback })
+          ]) : chosen ? el('p', { class: 'note ch-again', text: TEXT.again }) : null,
           failNote(),
           el('div', { class: 'actions' }, [nextBtn('btn-ch-next', TEXT.next, !!chosen, function () { show(2); })])
         ]);

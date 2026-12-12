@@ -262,9 +262,24 @@
         if (a === 1) { f.el.remove(); return false; } return true;
       });
     }
+    var streak = 0, best = 0;
+    function breakStreak(t) {
+      reason.textContent = streak >= 3 ? '불에 맞음 · 연속 ' + streak + '장 종료' : '불에 맞음';
+      streak = 0;
+      notice.hidden = true; noticeUntil = -1;
+      damageUntil = t + 0.8; damage.hidden = false;
+    }
     function take(it, t) {
       if (it.zoneId) counts[it.zoneId]++;
       notice.textContent = '+ ' + label(mission, it); notice.hidden = false; noticeUntil = t + 1; notice.classList.remove('lost');
+      streak++;
+      if (streak >= 3) {
+        var record = document.createElement('strong');
+        record.className = 'catch-streak';
+        record.textContent = (streak > best && best >= 3 ? '최고 ' : '연속 ') + streak + '장';
+        notice.append(' ',record);
+      }
+      best = Math.max(best, streak);
       var source = cards[it.uid];
       if (!source || source.hidden || root.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       var el = source.cloneNode(true); el.className = 'run-card caught-flight'; el.removeAttribute('data-uid'); layer.appendChild(el);
@@ -306,7 +321,7 @@
       layer.remove();
       if (peerPill) peerPill.remove();
     }
-    return { update: update, take: take, drop: drop, hide: hide, damage: function (t) { damageUntil = t + 0.8; damage.hidden = false; }, destroy: destroy };
+    return { update: update, take: take, drop: drop, hide: hide, damage: breakStreak, destroy: destroy };
   }
   DR.RunFeedback = { create: create };
 })(window);

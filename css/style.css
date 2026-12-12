@@ -673,6 +673,7 @@ body { overflow: hidden; word-break: keep-all; }
 @keyframes bag-lose { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
 @keyframes bag-minus { from { opacity: 1; margin-top: 0; } to { opacity: 0; margin-top: -16px; } }
 .catch-notice.lost { background: #9a1830ed; font-weight: 800; }
+.catch-streak { display:inline-block; margin-left:8px; color:#ffdf72; font-variant-numeric:tabular-nums; }
 .run-card.lost-flight { width: 96px; pointer-events: none; z-index: 505; }
 .lost-line { margin: 0 0 12px; padding: 8px 12px; border-left: 4px solid #ff4d6d; background: rgba(255,77,109,.14); border-radius: 0 8px 8px 0; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .hud-bag.lose, .bag-minus { animation: none; } }
@@ -778,6 +779,8 @@ body { overflow: hidden; word-break: keep-all; }
 .ch-feedback.is-partial { border-color: var(--yellow); } /* 부분 정답(2026-12-02) */
 .ch-feedback:empty { display: none; }
 .ch-again { margin: 8px 0 0; font-size: 14px; }
+#ch-compare summary { cursor:pointer; color:var(--cyan); padding:12px 0; min-height:44px; font-weight:700; }
+#ch-compare p { border-left:3px solid var(--cyan); padding-left:12px; color:var(--ink-2); }
 .ch-frame { display: block; margin: 12px 0 4px; font-size: 17px; font-weight: 700; line-height: 1.6; }
 .ch-note { display: block; width: 100%; min-height: 120px; margin-top: 8px; padding: 12px 14px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg-2); color: var(--ink); font: inherit; font-size: 17px; line-height: 1.6; resize: vertical; }
 .ch-note:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
