@@ -80,10 +80,29 @@ async function artPart() {
 const COMMON = { m1: { umbrella_open: 3, umbrella_folded: 3, wallet_closed: 3, wallet_open: 3, phone_front: 3, phone_back: 3 },
   m2: { can_drink: 2, pet_clear: 2 }, m3: { station_now: 2, river_now: 2 }, m4: { neat_data: 2, neat_ml: 2 } };
 async function toInspect(page, id) {
+  if (id === 'm1') await page.evaluate(() => {
+    const create = DR.RunFeedback.create;
+    DR.RunFeedback.create = (...args) => {
+      DR.RunFeedback.create = create;
+      return window.feedbackProbe = create(...args);
+    };
+  });
   await page.locator('#btn-skip').click();
   await page.locator('#screen-briefing').waitFor();
   await page.locator('#btn-run').click();
   await page.waitForFunction(() => DR.Run.peek().running, null, { timeout: 8000 });
+  if (id === 'm1') {
+    const signals = await page.evaluate(() => {
+      const cards = DR.Run.course().items.filter(x => x.kind === 'card');
+      const take = x => {
+        window.feedbackProbe.take(x, DR.Run.peek().t);
+        const el = document.querySelector('.catch-notice');
+        return el.classList.contains('privacy-alert') && el.textContent.includes('개인정보 확인');
+      };
+      return cards.filter(x => x.privateId).map(x => [take(x), take(cards.find(c => !c.privateId && c.key === x.key))]);
+    });
+    assert.deepEqual(signals, [[true, false], [true, false]]);
+  }
   await page.evaluate(([id, c]) => {
     const ids = DR.Missions[id].privacy.cards.map((d) => d.id), fill = { ...c };
     ids.forEach((p) => { fill[p] = 1; });
@@ -110,6 +129,12 @@ async function flowPart(viewport) {
       await toInspect(page, id);
       const ids = await privIds(page);
       assert.equal(ids.length, 2, id + ' two private cards caught');
+      const alerts = page.locator('#inspect-grid .bag-card.privacy-alert');
+      assert.equal(await alerts.count(), id === 'm1' ? 2 : 0);
+      if (id === 'm1') {
+        await alerts.first().scrollIntoViewIfNeeded();
+        await page.screenshot({ path: shotPath('privacy-bag-' + viewport.width) });
+      }
       // 문구는 임무마다 다를 수 있다(4 임무 = 답안지·학생 이름, 2026-11-10) — DR.Privacy.text
       const T = await page.evaluate((mid) => { const m = DR.Missions[mid]; return { note: DR.Privacy.text(m, 'inspectNote'), block: DR.Privacy.text(m, 'blockUnhandled'), more: DR.Privacy.text(m, 'blockMore') }; }, id);
       if (id === 'm4') { assert.match(T.note, /학생 이름이 적힌 답안지/); assert.match(T.block, /학생 이름이 적힌 답안지/); }
@@ -144,6 +169,7 @@ async function flowPart(viewport) {
       if (id === 'm3') await page.screenshot({ path: shotPath('privacy-zoom-m3-' + viewport.width) });
       await closeZoom(page);
       assert.equal(await page.locator(`#inspect-grid .bag-card[data-id="${ids[0]}"] .bag-masked`).count(), 1);
+      if (id === 'm1') assert.deepEqual(await alerts.evaluateAll(nodes => nodes.map(n => n.dataset.id)), [String(ids[1])]);
       if (id !== 'm2') {
         // 한 장만 가리고 내면: 같은 말을 되풀이하지 않고 남은 장 수를 말한다(어느 카드인지는 말하지 않는다)
         s = await submitTry(page);

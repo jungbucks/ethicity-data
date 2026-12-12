@@ -91,9 +91,11 @@
       var amb = !!card.ambiguousId, label = cardLabel(mission, card);
       var state = amb && card.assigned === undefined ? '아직 안 정함' : '';
       var isNew = opts.newIds && opts.newIds.indexOf(card.id) >= 0;
+      var caution = mission.id === 'm1' && !card.masked && DR.Privacy.canMask(mission, card);
       var fixed = !amb && card.label !== undefined; // 2 임무: 플레이어가 이름표를 고친 카드(맞았는지는 표시하지 않음)
       var open = el('button', { class: 'bag-open', type: 'button', 'aria-label': (amb ? '"?" 카드 열기: ' : '크게 보기: ') + label + (isNew ? ' (새로 담음)' : '') }, [
         thumbImg(mission, card),
+        caution ? el('span', { class: 'privacy-flag', text: '!' , 'aria-hidden': 'true' }) : null,
         DR.UI.iconStrip(mission, DR.Cards.iconsOf(mission, card)),
         el('span', { class: 'bag-label', text: label }),
         state ? el('span', { class: 'bag-state', text: state }) : null,
@@ -108,6 +110,10 @@
         : el('button', { class: 'btn-remove', type: 'button', text: '빼기', 'aria-label': '빼기: ' + label });
       if (!card.fixed) rm.addEventListener('click', function () { DR.Sfx.play('ui'); opts.onRemove(card); });
       var cell = el('div', { class: 'bag-card' + (amb ? ' ambiguous' : '') + (amb && card.assigned === undefined ? ' undecided' : '') + (isNew ? ' is-new' : '') + (fixed ? ' fixed' : '') + (card.fixed ? ' peer-fixed' : '') + (card.masked ? ' masked' : ''), 'data-id': card.id, 'data-key': card.key || card.ambiguousId || card.fakeId }, [open, rm]);
+      if (caution) {
+        cell.classList.add('privacy-alert');
+        open.setAttribute('aria-label', open.getAttribute('aria-label') + ', 개인정보 확인 필요');
+      }
       if (card.peer) cell.setAttribute('data-peer', card.fixed ? 'fixed' : 'joined');
       grid.appendChild(cell);
     });

@@ -272,6 +272,12 @@
     function take(it, t) {
       if (it.zoneId) counts[it.zoneId]++;
       notice.textContent = '+ ' + label(mission, it); notice.hidden = false; noticeUntil = t + 1; notice.classList.remove('lost');
+      var caution = mission.id === 'm1' && DR.Privacy.canMask(mission, it);
+      notice.classList.toggle('privacy-alert', caution);
+      if (caution) {
+        notice.textContent += ' · 개인정보 확인!';
+        noticeUntil = t + 1.8;
+      }
       streak++;
       if (streak >= 3) {
         var record = document.createElement('strong');
@@ -283,6 +289,7 @@
       var source = cards[it.uid];
       if (!source || source.hidden || root.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       var el = source.cloneNode(true); el.className = 'run-card caught-flight'; el.removeAttribute('data-uid'); layer.appendChild(el);
+      if (caution) el.classList.add('privacy-alert');
       var bag = document.getElementById('hud-bag').getBoundingClientRect(), box = container.getBoundingClientRect();
       var y = parseFloat(source.style.top) + source.offsetHeight / 2;
       el.style.top = y + 'px'; el.style.transform = 'translate(-50%, -50%)';
@@ -290,6 +297,7 @@
     }
     // 벽에 부딪혀 카드를 잃음: 구역 "이번 N장"을 줄이고, 가방 칸 빨갛게 + "-1", 문구, 카드가 가방에서 뒤로(화면 아래로) 튀어 나간다
     function drop(lost, t) {
+      notice.classList.remove('privacy-alert');
       lost.forEach(function (g) {
         var it = course.items.filter(function (i) { return i.uid === g.uid; })[0];
         if (it && it.zoneId && counts[it.zoneId] > 0) counts[it.zoneId]--;

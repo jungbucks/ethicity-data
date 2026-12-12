@@ -268,6 +268,17 @@ body { overflow: hidden; word-break: keep-all; }
 .catch-active .catch-badge { display: block; }
 .caught-flight { z-index: 500 !important; }
 .caught-flight .catch-badge { display: none; }
+.caught-flight.privacy-alert, .bag-card.privacy-alert, .catch-notice.privacy-alert {
+  outline: 3px solid #ffad43;
+  outline-offset: -2px;
+  box-shadow: 0 0 0 1px #602500;
+}
+.catch-notice.privacy-alert { background: #49200d; color: #fff4dc; font-weight: 800; }
+.privacy-flag {
+  position: absolute; top: 4px; right: 4px; width: 22px; line-height: 22px;
+  border-radius: 50%; background: #ffad43; color: #361600; text-align: center;
+  font-size: 17px; font-weight: 900; box-shadow: 0 0 0 2px #49200d;
+}
 .catch-notice { position: absolute; left: 20px; top: 72px; max-width: calc(100% - 40px); padding: 7px 12px; background: #112633ed; color: white; border-radius: 6px; font-size: 16px; z-index: 501; }
 .hud-bag.empty-grab { animation: empty-grab .2s ease-out; }
 @keyframes empty-grab { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
