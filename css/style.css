@@ -18,6 +18,10 @@
 html, body { margin: 0; height: 100%; overscroll-behavior: none; background: var(--bg); color: var(--ink); font-family: var(--font); }
 body { overflow: hidden; word-break: keep-all; }
 #app { position: fixed; inset: 0; }
+#save-notice:not([hidden]) { display:flex; align-items:center; justify-content:center; gap:10px; background:#ffdf9a; color:#321e12; font-size:13px; font-weight:700; padding:3px 10px; min-height:44px; }
+#save-notice:not([hidden]) + #app { position:relative; flex:1; min-height:0; }
+body:has(#save-notice:not([hidden])) { display:flex; flex-direction:column; }
+#save-retry { flex:none; min-height:44px; padding:0 12px; background:#412f21; color:white; font:inherit; border-radius:10px; }
 .screen { position: absolute; inset: 0; overflow: auto; }
 .screen[hidden] { display: none !important; }
 

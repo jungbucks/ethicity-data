@@ -237,3 +237,36 @@ test('저장소마다 따로: 한 저장소의 밀린 초기화가 다른 저장
   assert.ok(Save.records(b).m1.cleared);
   assert.equal(Save.status(b), 'ok');
 });
+
+test('임무 종료는 한 번만 저장하고 실패해도 이전 체크포인트와 재시도할 기록이 남는다', () => {
+  const st = played(store()), before = st.getItem(KEY);
+  const original = st.setItem;
+  let writes = 0;
+  st.setItem = (...args) => { writes++; original(...args); };
+  st.fail.set = true;
+  assert.equal(Save.completeMission({cleared:true}, {mission:'m2', step:0}, st), false);
+  assert.equal(st.getItem(KEY), before);
+  assert.equal(writes, 1);
+  st.fail.set = false;
+  assert.equal(Save.flush(st), true);
+  assert.equal(writes, 2);
+  assert.equal(raw(st).mission, null);
+  assert.equal(raw(st).ending.mission, 'm2');
+  assert.ok(raw(st).records.m1.cleared && raw(st).records.m2.cleared);
+  assert.ok(raw(st).tutorialDone);
+});
+
+test('밀린 초기화가 다른 탭의 새 임무 기록을 덮지 않는다', () => {
+  for (const remove of [true,false]) {
+    const a = played(store()), b = {...a};
+    a.fail.set = true; a.fail.remove = remove;
+    assert.equal(Save.clear(a), false);
+    a.fail.set = false; a.fail.remove = false;
+    assert.ok(Save.clear(b));
+    assert.ok(Save.setRecord('m1',{cleared:true},b));
+    const before = b.getItem(KEY);
+    assert.equal(Save.flush(a), false);
+    assert.equal(Save.checkpoint('briefing', newRun, {}, a), false);
+    assert.equal(b.getItem(KEY), before);
+  }
+});

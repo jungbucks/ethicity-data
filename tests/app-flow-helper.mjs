@@ -25,7 +25,7 @@ export function boot(st, opts = {}) {
   vm.createContext(ctx);
   for (const f of FILES) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f });
   const DR = ctx.DR;
-  DR.Shell = { renderTitle() { log.push('title'); } };
+  DR.Shell = { saveNotice(ok) { DR.lastSaveOK = ok; }, renderTitle() { log.push('title'); } };
   const keep = (name) => function (...a) { ui[name] = a; log.push(name); };
   DR.UI = {
     opening: (beats, done) => { log.push('opening'); done(); },

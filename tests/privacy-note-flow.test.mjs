@@ -23,7 +23,7 @@ function boot(id) {
   vm.createContext(ctx);
   for (const f of FILES) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f });
   const DR = ctx.DR, log = { submit: null, block: null, approved: 0 };
-  DR.Shell = { renderTitle() {} };
+  DR.Shell = { saveNotice(ok) { DR.lastSaveOK = ok; }, renderTitle() {} };
   DR.UI = {
     inspect(m, bag, done) { log.submit = done; },
     supervisorBlock(lines) { log.block = Array.from(lines, (l) => l.text); },

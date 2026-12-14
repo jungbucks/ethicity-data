@@ -7,20 +7,20 @@
  *   (save.ending = 임무를 끝낸 뒤의 활동(마지막 대화 → 챕터 끝 → 도시 복구 → 임무 완료 화면)을 하는 중 — 선택 필드, 다 마치면 없어진다.
  *    게임 결과 완료(records[임무].cleared, mission:null)와 따로라서 도중에 나가도 그 활동으로 돌아온다. 옛 저장엔 없음 = 뒤 활동 없음)
  *   ethicity.data.hero   달릴 주인공(공통 팩 'onyu' 온유 / 'daon' 다온). 없거나 모르는 값이면 온유.
- * 저장소가 막혀 있으면(사생활 보호 창 등) 조용히 실패하고 게임은 그대로 진행한다.
+ * 저장소가 막혀 있으면(사생활 보호 창 등) 진행 저장 실패를 화면에 알리고 게임은 계속 진행한다.
  *
  * '처음부터'(clear)가 저장소에 닿지 못했을 때(리뷰 2026-11-12) — 옛 기록이 새 진행에 섞이지 않게:
  *   - 그때부터 이 탭은 저장소 대신 **메모리의 저장본**(pend)을 읽고 고친다. 저장소에 남은 옛 기록은 다시 읽지 않는다.
  *   - 쓰기가 다시 되는 첫 순간, 메모리의 저장본이 저장소의 옛 기록을 **통째로 바꾼다**(합치지 않음). 그 뒤엔 예전처럼 저장소를 읽는다.
  *   - clear는 쓰기가 안 되면 옛 기록 지우기(removeItem)라도 해 본다. 지워졌으면 status 'unsaved'(옛 기록 없음, 새 진행은 탭에만),
  *     그것도 안 되면 'stale'(이 기기에 옛 기록이 남음 — 쓰기가 되기 전에 새로고침하면 옛 기록이 다시 보인다. 화면이 그렇게 알린다).
- *   - 초기화와 상관없는 쓰기 실패(체크포인트·기록)는 예전 그대로: 저장소에 있는 것이 기준이고 조용히 넘어간다.
+ *   - 게임 체크포인트와 임무 완료·마무리 저장도 실패하면 메모리에 두고 재시도한다. 기존 저장은 성공할 때까지 남긴다.
  *
  * 다른 탭의 '처음부터'(보안 검토 2026-11-18 #1) — 두 탭이 한 저장소를 쓸 때, 초기화 전에 연 탭이 메모리에 든 옛 답안(챕터 끝 선택·메모 등)을
  * 다시 써서 지운 기록을 되살리지 않게:
  *   - clear는 저장에 새 초기화 표시 epoch(아무 글자)를 남긴다. 탭은 처음 읽은 저장의 epoch를 기억한다(옛 저장·저장 없음 = null).
  *   - 쓰기 직전 저장소의 epoch가 기억한 것과 다르면 = 그 사이 다른 탭이 새로 시작했다 → 그 쓰기는 버리고(false) onStale 알림.
- *     저장이 없거나 표시가 없는 저장이면 새 초기화가 아니니 그대로 쓴다(이 탭의 표시를 붙여서). 이 탭의 초기화가 밀려 있는 동안(pend)은 이 탭이 기준이라 검사하지 않는다.
+ *     저장이 없거나 표시가 없는 저장이면 새 초기화가 아니니 그대로 쓴다(이 탭의 표시를 붙여서). 보류 중에도 초기화 직전 표시와 달라진 새 epoch가 있으면 보류분을 버린다.
  *   - 다른 탭이 저장을 바꾸면 오는 storage 이벤트에서도 같은 검사 → 바로 onStale(app.js가 메모리 기록을 비우고 새로고침).
  *   - 초기화 없이 두 탭이 번갈아 쓰는 것은 예전 그대로(epoch 같음 — 마지막에 쓴 것이 남는다).
  */
@@ -39,7 +39,7 @@
     try { return root.localStorage || null; } catch (e) { return null; }
   }
 
-  // 초기화가 저장소에 닿지 못한 저장소 → { raw: 메모리의 저장본(JSON 글자 — 저장소와 같은 꼴), gone: 옛 기록을 지우는 데는 성공했나 }
+  // 보류한 저장의 raw와 저장 실패 직전의 회차를 함께 보관한다. 초기화한 경우 gone은 이전 기록 삭제 여부다.
   var pend = new WeakMap();
   function pending(st) { return st && typeof st === 'object' ? pend.get(st) || null : null; }
 
@@ -62,11 +62,15 @@
   }
   // 이 탭이 연 뒤 다른 탭이 새로 시작했나
   function isStale(st) {
-    if (!st || typeof st !== 'object' || pending(st)) return false;
+    if (!st || typeof st !== 'object') return false;
     if (!epochs.has(st)) { adopt(st); return false; }
     var e = storedEpoch(st);
     // 표시 없는 저장(옛 코드가 연 탭이 쓴 것 등)은 새 초기화가 아니다 — 다른 epoch 글자일 때만
-    return typeof e === 'string' && e !== epochs.get(st);
+    var p = pending(st);
+    if (p && e === p.base) return false;
+    if (typeof e !== 'string' || e === epochs.get(st)) return false;
+    pend.delete(st);
+    return true;
   }
   var staleFns = [], staleSent = false;
   // 다른 탭의 초기화를 알아챘을 때 부를 함수(app.js). 한 번만 부른다(새로고침하면 다시 처음부터)
@@ -94,16 +98,18 @@
     } catch (e) { return null; }
   }
   // force = clear(이 탭이 새로 시작 — 다른 탭의 표시보다 우선)
-  function write(o, st, force) {
+  function write(o, st, force, retain) {
     if (!st) return false;
     if (!force && isStale(st)) { notifyStale(); return false; } // 다른 탭이 새로 시작한 뒤의 늦은 쓰기 — 옛 진행·답안을 되살리지 않게 버린다
     o.cityV = 1; // 이 저장은 튜토리얼도 기록(records.tutorial)으로 센다
     var ep = st && typeof st === 'object' ? epochs.get(st) : null;
     if (ep) o.epoch = ep; else delete o.epoch;
+    var base = retain ? ep : null;
     var raw = JSON.stringify(o);
     try { st.setItem(KEY, raw); pend.delete(st); return true; } catch (e) {
       var p = pending(st);
-      if (p) p.raw = raw; // 초기화가 밀려 있는 동안엔 메모리의 저장본이 기준 — 계속 여기에 쌓는다
+      if (p) p.raw = raw;
+      else if (retain) pend.set(st, { raw: raw, base: base, gone: true });
       return false;
     }
   }
@@ -119,6 +125,7 @@
     st = storage(st);
     var p = pending(st);
     if (!p) return true;
+    if (isStale(st)) { notifyStale(); return false; }
     try { st.setItem(KEY, p.raw); pend.delete(st); return true; } catch (e) { return false; }
   }
 
@@ -141,7 +148,7 @@
       tutorialDone: !!((flags && flags.tutorialDone) || prev.tutorialDone),
       records: prev.records || {},
       savedAt: Date.now()
-    }, st);
+    }, st, false, flags && flags.retain);
   }
 
   // 불러오기: 진행 중이면 { mission, screen, … }, 튜토리얼만 끝낸 상태면 { mission: null, tutorialDone }
@@ -186,7 +193,7 @@
     o.tutorialDone = true;
     o.records = o.records && typeof o.records === 'object' ? o.records : {};
     o.records.tutorial = { cleared: true };
-    return write(o, st);
+    return write(o, st, false, true);
   }
 
   // 임무를 끝내면 진행은 지우고 튜토리얼 완료만 남긴다
@@ -202,6 +209,7 @@
   function clear(st) {
     st = storage(st);
     var prev = read(st) || {};
+    var base = storedEpoch(st);
     var o = { v: 1, mission: null, tutorialDone: !!prev.tutorialDone };
     // 새 초기화 표시 — 이 epoch를 모르는 다른 탭의 늦은 쓰기는 버려진다(맨 위 설명)
     if (st && typeof st === 'object') { epochs.set(st, newEpoch()); staleSent = false; }
@@ -210,7 +218,7 @@
     var gone = false;
     try { st.removeItem(KEY); gone = st.getItem(KEY) == null; } catch (e) { gone = false; }
     if (gone && write(o, st, true)) return true;
-    pend.set(st, { raw: JSON.stringify(o), gone: gone });
+    pend.set(st, { raw: JSON.stringify(o), gone: gone, base: gone ? undefined : base });
     return false;
   }
 
@@ -228,6 +236,16 @@
     return { mission: e.mission, step: e.step, city: city, peer: typeof e.peer === 'string' ? e.peer : 'none',
       compare: e.compare && typeof e.compare === 'object' ? e.compare : null };
   }
+  // 완료와 뒤 활동을 한 덩어리로 쓴다. 실패하면 이전 결과를 남기고 이 탭에서 재시도한다.
+  function completeMission(record, ending, st) {
+    st = storage(st);
+    var e = validEnding(ending);
+    if (!e || !record || !st) return false;
+    var prev = read(st) || {};
+    var records = prev.records || {};
+    records[e.mission] = record;
+    return write({ v: 1, mission: null, tutorialDone: !!prev.tutorialDone, records: records, ending: e }, st, false, true);
+  }
   function ending(st) {
     var o = read(storage(st));
     return o ? validEnding(o.ending) : null;
@@ -238,14 +256,14 @@
     if (!v) return false;
     var o = read(st) || { v: 1, mission: null };
     o.ending = v;
-    return write(o, st);
+    return write(o, st, false, true);
   }
   function endingDone(st) {
     st = storage(st);
     var o = read(st);
     if (!o) return !!st; // 저장이 없으면 지울 것도 없다(저장소가 없으면 false)
     delete o.ending;
-    return write(o, st);
+    return write(o, st, false, true);
   }
 
   // 임무 완료 기록 { 임무 id: { cleared, firstTry, supplements, firstFails } } — 다음 임무 대사·3 임무 정체 공개·도시 복구 화면이 읽는다
@@ -364,7 +382,7 @@
     });
   }
 
-  var api = { KEY: KEY, onStale: onStale, SOUND_KEY: SOUND_KEY, BGM_KEY: BGM_KEY, HERO_KEY: HERO_KEY, hero: hero, setHero: setHero, checkpoint: checkpoint, load: load, hasSave: hasSave, records: records, setRecord: setRecord, ending: ending, setEnding: setEnding, endingDone: endingDone, chapterOf: chapterOf, markTutorialDone: markTutorialDone, passTutorial: passTutorial, cityCount: cityCount, cityStep: cityStep, CITY_SECTIONS: CITY_SECTIONS, citySection: citySection, citySections: citySections, nextMission: nextMission, allCleared: allCleared, missionName: missionName, fitsMission: fitsMission, finish: finish, clear: clear, status: status, flush: flush, soundOn: soundOn, setSound: setSound, bgmOn: bgmOn, setBgm: setBgm };
+  var api = { KEY: KEY, onStale: onStale, SOUND_KEY: SOUND_KEY, BGM_KEY: BGM_KEY, HERO_KEY: HERO_KEY, hero: hero, setHero: setHero, checkpoint: checkpoint, load: load, hasSave: hasSave, records: records, setRecord: setRecord, ending: ending, setEnding: setEnding, endingDone: endingDone, chapterOf: chapterOf, markTutorialDone: markTutorialDone, passTutorial: passTutorial, cityCount: cityCount, cityStep: cityStep, CITY_SECTIONS: CITY_SECTIONS, citySection: citySection, citySections: citySections, nextMission: nextMission, allCleared: allCleared, missionName: missionName, fitsMission: fitsMission, finish: finish, completeMission: completeMission, clear: clear, status: status, flush: flush, soundOn: soundOn, setSound: setSound, bgmOn: bgmOn, setBgm: setBgm };
   root.DR = root.DR || {};
   root.DR.Save = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -37,7 +37,9 @@
 
   // 체크포인트: 화면 경계(브리핑·검수·결과·보충 준비 진입)에서만 저장 — 달리기 도중은 저장하지 않는다(P4)
   // 연습(state.practice)은 저장된 진행을 덮어쓰지 않는다
-  function checkpoint(screen) { if (!App.state.practice) DR.Save.checkpoint(screen, App.state, {}); }
+  function checkpoint(screen) {
+    if (!App.state.practice) DR.Shell.saveNotice(DR.Save.checkpoint(screen, App.state, {retain:true}));
+  }
 
   function seedFor(m) { return DR.config.randomSeed ? (Date.now() >>> 0) : m.seed; }
 
@@ -129,7 +131,7 @@
     // 도시 복구: 튜토리얼 기록을 남기기 전·후 칸 수(마무리 대화 뒤, 1 임무 도입 전에 0 → 1)
     var before = cityCount();
     // 완료·기록과 다음 재개 지점을 한 번에(튜토리얼 체크포인트는 비움 → 새로고침하면 '첫 번째 임무부터 이어하기'). 연습이면 저장된 임무 진행은 그대로
-    DR.Save.passTutorial();
+    DR.Shell.saveNotice(DR.Save.passTutorial());
     App.records.tutorial = { cleared: true };
     var step = DR.Save.cityStep('tutorial', before, cityCount());
     var r = App.lastJudge, lines = m.story.outro.map(function (l) { return Object.assign({}, l, { text: l.text.replace('{dog}', r.have.dog).replace('{cat}', r.have.cat) }); });
@@ -403,14 +405,12 @@
     // 챕터 끝 답(설계 2026-11-08 ②)은 다시 깨도 이어 간다 — 이전 답을 채운 채 보여 주고, 처음 선택은 처음 값 그대로
     if (m.chapterEnd) rec.chapter = DR.Save.chapterOf(App.records, m.id);
     App.records[m.id] = rec;
-    DR.Save.finish();
-    DR.Save.setRecord(m.id, rec);
     // 여기까지 = 게임 결과 완료(기록·도시 칸). 뒤 활동(마지막 대화 → 챕터 끝 → 도시 복구 → 임무 완료 화면)은 따로 저장해
     //   도중에 나가도 그 자리로 돌아온다(리뷰 2026-11-10 ③ — 전엔 다음 접속에서 '다음 임무부터'만 나와 챕터 끝으로 못 돌아갔다)
     var e = { mission: m.id, step: 0, city: DR.Save.cityStep(m.id, cityBefore, cityCount()), peer: App.state.peer || 'none',
       // 4 임무: 같은 답안지 전후 비교 줄(답안 사진 · 처음 판정 · 내가 바꾼 자료 · 마지막 판정). 첫 판정 기록이 없는 옛 저장이면 없음
       compare: m.grading && App.lastJudge ? DR.GradeCompare.rows(m, App.state.firstGrade, App.lastJudge, App.state.bag || [], DR.config) : null };
-    DR.Save.setEnding(e);
+    DR.Shell.saveNotice(DR.Save.completeMission(rec, e));
     runEnding(m, e);
   }
 
@@ -421,8 +421,8 @@
   //   임무 완료 화면의 [타이틀로]·[다음 임무로]를 눌러야 뒤 활동 완료(DR.Save.endingDone) — 그 전에 나가면 '임무 마무리부터' 다시 본다
   function runEnding(m, e) {
     var rec = App.records[m.id] || {};
-    function mark(patch) { Object.keys(patch).forEach(function (k) { e[k] = patch[k]; }); DR.Save.setEnding(e); }
-    function leave(fn) { return function () { DR.Save.endingDone(); fn(); }; }
+    function mark(patch) { Object.keys(patch).forEach(function (k) { e[k] = patch[k]; }); DR.Shell.saveNotice(DR.Save.setEnding(e)); }
+    function leave(fn) { return function () { DR.Shell.saveNotice(DR.Save.endingDone()); fn(); }; }
     // 이번 판 요약: 첫 제출에서 놓친 장면 · 보충 달리기 횟수 · 고친 이름표 수(이름표를 고칠 수 있는 임무만) — 기록에서 읽는다
     var fails = rec.firstFails || [];
     var summary = [
@@ -474,7 +474,7 @@
   // 타이틀 '이어하기'(뒤 활동 도중에 나갔을 때): 기록이 남은 임무만. 깨진 값이면 지우고 타이틀로
   function resumeEnding(e) {
     var m = e && DR.Missions[e.mission];
-    if (!m || !(App.records[m.id] && App.records[m.id].cleared)) { DR.Save.endingDone(); go('title'); return; }
+    if (!m || !(App.records[m.id] && App.records[m.id].cleared)) { DR.Shell.saveNotice(DR.Save.endingDone()); go('title'); return; }
     App.state = { mission: m.id, bag: [], supplements: 0, firstTry: null, firstFails: [], named: [], seed: seedFor(m), record: null, needRevealed: true, newIds: [],
       peer: e.peer, peerPending: false, showdownPassed: false, privCaught: [] };
     runEnding(m, e);

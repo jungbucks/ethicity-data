@@ -67,7 +67,17 @@
   function autoPause() { if (!root.__DR_NO_AUTOPAUSE) openPause(); }
   document.addEventListener('visibilitychange', function () { if (document.hidden) autoPause(); });
   // 저장되지 못한 '처음부터'가 있으면 탭을 떠나기 전에 한 번 더 써 본다(js/save.js flush — 밀린 것이 없으면 아무 일도 안 함)
-  function flushSave() { if (DR.Save && DR.Save.flush) DR.Save.flush(); }
+  function saveNotice(ok) {
+    var banner = document.getElementById('save-notice');
+    if (!banner) return;
+    banner.hidden = ok;
+    document.getElementById('save-retry').hidden = DR.Save.status() === 'off';
+  }
+  function flushSave() {
+    var status = DR.Save.status();
+    if (status === 'unsaved' || status === 'stale') saveNotice(DR.Save.flush());
+  }
+  document.getElementById('save-retry').addEventListener('click', flushSave);
   document.addEventListener('visibilitychange', function () { if (document.hidden) flushSave(); });
   root.addEventListener('pagehide', flushSave);
   root.addEventListener('blur', autoPause);
@@ -99,7 +109,7 @@
       return function () {
         DR.Sfx.unlock();
         if (!clearFirst) { leave(fn); return; }
-        var certificateReset = DR.Save.clear(); DR.App.records = {};
+        var certificateReset = DR.Save.clear(); saveNotice(certificateReset); DR.App.records = {};
         if (root.GameCertificate) { if (certificateReset) root.GameCertificate.begin(); else root.GameCertificate.block(); }
         var why = DR.Save.status();
         if (!RESET_FAIL[why]) { leave(fn); return; }
@@ -315,5 +325,5 @@
     if (DR.TitleScene && DR.App.screen === 'title') DR.TitleScene.start();
   }
 
-  DR.Shell = { openPause: openPause, renderTitle: renderTitle, isPaused: function () { return !!menu; } };
+  DR.Shell = { saveNotice: saveNotice, openPause: openPause, renderTitle: renderTitle, isPaused: function () { return !!menu; } };
 })(window);

@@ -728,13 +728,24 @@
 
   function render() { if (S && S.renderer) S.renderer.render(S.view.scene, S.camera); }
 
-  function frame(ts) {
+  function syncFrame() {
     if (!S) return;
-    S.raf = root.requestAnimationFrame(frame);
-    var dt = S.last == null ? 0 : (ts - S.last) / 1000;
-    S.last = ts;
-    if (!S.paused && !S.hidden) step(dt);
+    S.last = null;
+    if (S.raf != null) root.cancelAnimationFrame(S.raf);
+    S.raf = S.running && !S.paused && !S.hidden ? root.requestAnimationFrame(frame) : null;
+  }
+
+  function frame(ts) {
+    if (!S || !S.running || S.paused || S.hidden) return;
+    var run = S;
+    run.raf = null;
+    var dt = run.last == null ? 0 : (ts - run.last) / 1000;
+    run.last = ts;
+    step(dt);
+    // step이 결승에서 화면을 바꾸거나 일시정지를 열 수 있다.
+    if (S !== run || !run.running || run.hidden || run.paused) return;
     render();
+    if (run.raf == null) run.raf = root.requestAnimationFrame(frame);
   }
 
   function resize() {
@@ -844,7 +855,7 @@
     S.onClick = function () { skipFinish(); };
     container.addEventListener('click', S.onClick);
     hudVisible(true); clearFade(0);
-    S.onVis = function () { S.hidden = document.hidden; S.last = null; };
+    S.onVis = function () { S.hidden = document.hidden; syncFrame(); };
     document.addEventListener('visibilitychange', S.onVis);
     S.ro = new ResizeObserver(resize);
     S.ro.observe(container);
@@ -856,7 +867,8 @@
     showHint();
     updateHud();
     animate(0.001, cfg().baseSpeed);
-    S.raf = root.requestAnimationFrame(frame);
+    S.hidden = document.hidden;
+    syncFrame();
     return true;
   }
 
@@ -885,7 +897,7 @@
     stop: stop,
     step: step,
     finishNow: finishNow,
-    setPaused: function (p) { if (S) { S.paused = !!p; S.last = null; } },
+    setPaused: function (p) { if (S) { S.paused = !!p; syncFrame(); } },
     course: function () { return S ? S.course : null; },
     isTaken: function (uid) { return !!(S && S.taken.has(uid)); },
     // 테스트용: 3D 물체의 화면 위치(px, 달리기 화면 기준) — 스크린샷을 그 카드 둘레로 자를 때
