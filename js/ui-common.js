@@ -75,7 +75,9 @@
       el('h3', { text: '조작' }),
       el('p', { text: coarse ? '좌우로 밀어 레인 이동 · 화면을 톡 눌러 잡기 (키보드: ←/→ 레인 이동 · Space 잡기)' : '←/→ 레인 이동 · Space 잡기 (터치: 좌우로 밀기 · 톡 눌러 잡기) · Esc/P 일시정지' }),
       el('h3', { text: '장애물' }),
-      el('p', { text: '불꽃: 맞으면 HP가 줄어요. 빨간 경고가 뜬 레인을 피하세요. · 노이즈 벽: 부딪히면 잠깐 느려지고, 가장 최근에 담은 카드 1장을 잃어요.' })
+      el('p', { text: '불꽃: 맞으면 HP가 줄어요. 빨간 경고가 뜬 레인을 피하세요. · 노이즈 벽: 부딪히면 잠깐 느려지고, 가장 최근에 담은 카드 1장을 잃어요.' }),
+      el('h3', { text: '딱 맞게 잡기' }),
+      el('p', { id: 'help-flow', text: '바깥 테두리가 카드에 닿을 때 잡으면 딱 맞게 잡은 거예요. 이어 갈수록 길이 밝아져요. 카드를 그냥 보내도 어두워지지 않으니, 필요한 사진만 고르세요.' })
     ];
     if (mission) {
       body.push(el('h3', { text: '카드 아이콘' }), legend(mission));
@@ -110,6 +112,17 @@
   }
   function clearToast() { var t = document.getElementById('undo-toast'); if (t) t.remove(); clearTimeout(toastTimer); }
 
+  // 달리기 기록 한 줄(검수 화면 위, js/flow.js result) — 달리기 솜씨일 뿐 AI가 잘 배웠는지와는 다르다는 말을 함께
+  function runLine(r) {
+    if (!r || !r.catches) return null;
+    var side = r.isNew ? '새 기록!' : r.first ? '첫 기록' : r.best !== null ? '내 최고 ' + r.best + '%' : '';
+    return el('div', { id: 'run-line', class: 'run-line' + (r.isNew ? ' is-new' : '') }, [
+      el('p', { class: 'run-line-main' }, [el('span', { text: '달리기 기록' }), el('b', { text: '딱 맞게 ' + r.pct + '%' }), el('span', { text: r.perfects + ' / ' + r.catches + '장' }), side ? el('em', { text: side }) : null]),
+      el('p', { class: 'run-line-note', text: '달리기 솜씨야. AI가 잘 배웠는지는 가방에 든 사진이 정해.' })
+    ]);
+  }
+
+  DR.UI.runLine = runLine;
   DR.UI.iconStrip = iconStrip;
   DR.UI.needRevealed = needRevealed;
   DR.UI.legend = legend;

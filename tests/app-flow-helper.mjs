@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 export const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FILES = ['js/config.js', 'js/rng.js', 'missions/cast.js', 'missions/tutorial.js', 'missions/m1.js', 'missions/m2.js', 'missions/m3.js', 'missions/m4.js', 'missions/prologue.js',
-  'js/josa.js', 'js/cards.js', 'js/privacy.js', 'js/judge.js', 'js/result-line.js', 'js/grade-compare.js', 'js/showdown.js', 'js/need-goal.js', 'js/glitch.js', 'js/stream.js', 'js/save.js'];
+  'js/josa.js', 'js/cards.js', 'js/privacy.js', 'js/judge.js', 'js/result-line.js', 'js/grade-compare.js', 'js/showdown.js', 'js/need-goal.js', 'js/glitch.js', 'js/stream.js', 'js/flow.js', 'js/save.js'];
 export const KEY = 'ethicity.data.save';
 
 export function store() {

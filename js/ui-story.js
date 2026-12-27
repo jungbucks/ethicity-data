@@ -246,6 +246,7 @@
         el('div', { class: 'goal-slots' }, rows),
         el('dl', { class: 'goal-notes' }, [
           el('dt', { text: '조작' }), el('dd', { text: coarse ? '좌우로 밀어 레인 이동 · 화면을 톡 눌러 잡기' : '←/→ 레인 이동 · Space 잡기' }),
+          el('dt', { text: '요령' }), el('dd', { text: '바깥 테두리가 카드에 닿을 때 잡으면 딱!' }),
           el('dt', { text: '주의' }), el('dd', { text: '불꽃은 하트 -1 · 분홍 노이즈는 카드 1장 잃음' })
         ])
       ],
@@ -272,6 +273,7 @@
       screen.innerHTML = '';
       var again = el('button', { id: 'btn-again', class: 'btn' + (opts.next ? '' : ' btn-primary'), type: 'button', text: '타이틀로', onclick: done });
       var next = opts.next ? el('button', { id: 'btn-next-mission', class: 'btn btn-primary', type: 'button', text: '다음 임무로', onclick: function () { root.DR.Sfx.play('ui'); opts.next(); } }) : null;
+      var replay = opts.replay ? el('button', { id: 'btn-replay', class: 'btn', type: 'button', text: '다른 코스로 다시 달리기', onclick: function () { root.DR.Sfx.play('ui'); opts.replay(); } }) : null;
       // 임무 완료 화면 뒤에 그 임무의 장면 그림을 어둡게(opts.bg — app.js runEnding이 마무리 대화와 같은 그림을 준다). 글은 그 위에 그대로 읽힌다.
       //   못 읽으면 그림만 뺀다(원래 바탕). 화면을 떠나면 go()가 화면을 비우며 같이 사라진다
       if (opts.bg) {
@@ -293,7 +295,7 @@
           el('ol', null, opts.questions.map(function (t) { return el('li', { text: t }); }))
         ]) : null,
         // '단순화한 규칙으로 만든 시뮬레이션' 안내는 바로 앞 감독관 마무리 대사(임무 story.outro)에 한 번만 — 완료 화면에서 되풀이하지 않는다(플레이테스트 12)
-        el('div', { class: 'actions' }, [next, again])
+        el('div', { class: 'actions' }, [next, replay, again])
       ]));
       if (root.GameCertificate && ['m1','m2','m3','m4'].every(function (id) { return root.DR.App.records[id] && root.DR.App.records[id].cleared; })) root.GameCertificate.mount(screen.querySelector('.outro-page'));
       root.DR.App.go('outro');

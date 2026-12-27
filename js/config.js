@@ -11,7 +11,9 @@
     laneWidth: 2.4,         // m
     catchLead: 0.7,         // s — 닿기 이만큼 전부터 잡을 수 있다(판정 구간)
     catchLate: 0.12,        // s — 닿은 직후에도 이만큼은 잡힌다(닿는 순간 누르는 손 버릇)
-    perfectWindow: 0.08,    // s — 닿는 순간 ± 이 안이면 퍼펙트(연출만)
+    perfectWindow: { early: 0.18, late: 0.12 }, // s — 닿기 전·닿은 뒤 이 안에 잡으면 '딱 맞게'(연출·기록만, 판정 아님). 2026-12-27: ±0.08 → 테두리가 카드에 닿는 때를 보고 누를 수 있게 넓힘
+    // 흐름(js/flow.js — 연출·소리·기록만): steps = 딱 맞게 잡은 수가 여기 닿으면 길이 한 단계 밝아짐 · fov = 3단계에서 넓어지는 화각(도, 세로 화면) · minCatches = 이만큼은 잡아야 기록(첫 시험은 mission.flowMin)
+    flow: { steps: [3, 6, 10], fov: 7, fovPortrait: 4, minCatches: 10 },
     grabBuffer: 0.15,       // s — 잡기 입력을 이만큼 들고 있는다(레인 이동 직전·직후 허용)
     laneMoveSec: 0.12,      // s — 레인 한 칸 옮겨 가는 시간(화면 보간, 벽 간격 계산에도 쓴다)
     wallSlow: { factor: 0.5, seconds: 1 },  // 벽·불꽃 충돌 감속

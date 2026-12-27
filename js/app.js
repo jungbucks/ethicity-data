@@ -41,7 +41,17 @@
     if (!App.state.practice) DR.Shell.saveNotice(DR.Save.checkpoint(screen, App.state, {retain:true}));
   }
 
-  function seedFor(m) { return DR.config.randomSeed ? (Date.now() >>> 0) : m.seed; }
+  // 첫 판은 늘 임무의 정해진 코스(m.seed), 끝까지 달린 적이 있으면 다음 코스(m.seeds — 검증된 번호)로 바뀐다(js/flow.js seedFor)
+  function seedFor(m) { return DR.config.randomSeed ? (Date.now() >>> 0) : DR.Flow.seedFor(m, DR.Save.runOf(m.id).plays); }
+
+  // 달리기 한 판의 '딱 맞게' 기록(js/flow.js). counted = 임무의 첫 달리기(보충·연습은 이번 수만 보여 주고 남기지 않는다). App.state.run = 검수 화면 한 줄이 읽는 값(저장하지 않음)
+  function noteRun(m, r, counted) {
+    var prev = DR.Save.runOf(m.id);
+    counted = counted && !App.state.practice;
+    var res = DR.Flow.result(r, prev.best, m.flowMin || DR.config.flow.minCatches, counted);
+    App.state.run = res;
+    if (counted) DR.Save.setRun(m.id, { plays: prev.plays + 1, best: res.best });
+  }
 
   // 달리기에서 잡은 카드 → 판정용 가방 항목
   function toBag(grabbed) {
@@ -68,7 +78,7 @@
           DR.Run.stop();
           // 불꽃에 HP를 다 잃으면 같은 코스를 처음부터(그 판에 잡은 카드는 비움, 시작 가방은 그대로)
           if (r.knockedOut) DR.UI.knockout(function () { runCourse(m, course, bag, onDone, reserve, need, back); });
-          else { App.state.lost = r.lost.length; onDone(toBag(r.grabbed)); } // 잃은 카드는 가방에 없고, 검수 화면에 장 수만 남는다
+          else { App.state.lost = r.lost.length; noteRun(m, r, !need); onDone(toBag(r.grabbed)); } // 잃은 카드는 가방에 없고, 검수 화면에 장 수만 남는다
         }, 0);
       }
     });
@@ -119,7 +129,7 @@
   }
   function tutorialInspect() {
     var m = DR.Missions.tutorial, st = App.state;
-    DR.UI.examInspect(m, st.bag, { drill: st.drill, lost: st.lost }, tutorialDemo);
+    DR.UI.examInspect(m, st.bag, { drill: st.drill, lost: st.lost, run: st.run || null }, tutorialDemo);
   }
   function tutorialDemo() {
     var m = DR.Missions.tutorial, st = App.state;
@@ -147,10 +157,13 @@
   }
 
   /* ---------- 임무 ---------- */
+  function newMission(m) {
+    App.state = { mission: m.id, bag: [], supplements: 0, firstTry: null, firstFails: [], named: [], seed: seedFor(m), record: null, needRevealed: false, newIds: [],
+      peer: 'none', peerPending: false, showdownPassed: false, privCaught: [] };
+  }
   function startMission(id) {
     var m = DR.Missions[id];
-    App.state = { mission: id, bag: [], supplements: 0, firstTry: null, firstFails: [], named: [], seed: seedFor(m), record: null, needRevealed: false, newIds: [],
-      peer: 'none', peerPending: false, showdownPassed: false, privCaught: [] };
+    newMission(m);
     DR.UI.dialogue(withBg(m.story.intro, m.story.introBg), function () { missionBriefing(m); });
   }
   // 대화 배열 단위 기본 배경(임무 story.introBg·outroBg — 1·2 임무): 줄마다 bg를 붙인다(대화창은 bg 없는 줄에서 그림을 내리므로).
@@ -215,7 +228,7 @@
   // look = 테두리를 잠깐 밝힐 이름표들(개인정보 카드가 남은 종류 — askSupervisor), 없으면 보통 검수
   function review(m, look) {
     checkpoint('inspect');
-    DR.UI.inspect(m, App.state.bag, function () { askSupervisor(m); }, { newIds: App.state.newIds, lost: App.state.lost, look: look || null });
+    DR.UI.inspect(m, App.state.bag, function () { askSupervisor(m); }, { newIds: App.state.newIds, lost: App.state.lost, run: App.state.run || null, look: look || null });
   }
 
   function askSupervisor(m) {
@@ -338,6 +351,7 @@
   // 4 임무 동기 카드(peerPending): 달리기 뒤 가방에 NEW로 붙는다 — 부족분 계산엔 미리 넣고, 달리기 가방 칸은 그만큼 비워 둔다
   function prepSupplement(m, r) {
     App.state.newIds = [];
+    App.state.run = null;
     App.state.lost = 0; // 달리지 않고 다시 제출하는 길에서 지난 달리기 숫자가 다시 뜨지 않게
     checkpoint('prep');
     var extra = App.state.peerPending ? DR.Showdown.peerCards(m, App.state.bag, App.state.peer === 'fixed') : [];
@@ -433,10 +447,14 @@
     var pdx = App.privacyDone && App.privacyDone.mission === m.id ? App.privacyDone : null;
     var pd = pdx && (pdx.known || pdx.t.got) ? DR.Privacy.summaryLine(m, pdx.t) : null;
     if (pd) summary.push(pd);
+    var bestRun = DR.Save.runOf(m.id).best;
+    if (bestRun !== null) summary.push('달리기 최고 기록: 딱 맞게 ' + bestRun + '%');
     // 마무리 배경: 끝내 통과하지 못하고 끝난 판(rec.passed === false)은 story.outroFailBg가 있으면 그 그림 — 1 임무의 '해결된 장면'이 실패한 판에 깔리지 않게.
     //   마지막 대화(선배)·마무리 대화·임무 완료 화면(어둡게)이 같은 그림을 쓴다(플레이테스트 2026-11-12 — 선배 대사가 어두운 바탕에 대화창만 떴다)
     var obg = rec.passed === false && m.story.outroFailBg ? m.story.outroFailBg : m.story.outroBg;
-    var outroOpts = { kicker: m.title + ' 완료', bg: obg || null, next: m.next && DR.Missions[m.next] ? leave(function () { startMission(m.next); }) : null };
+    var outroOpts = { kicker: m.title + ' 완료', bg: obg || null, next: m.next && DR.Missions[m.next] ? leave(function () { startMission(m.next); }) : null,
+      // 같은 임무를 다른 코스로 다시(도입 대화는 건너뛰고 브리핑부터). 완료 기록은 다시 깨면 새 판으로 바뀐다(전부터 — 임무 고르기와 같음)
+      replay: leave(function () { newMission(m); missionBriefing(m); }) };
     function toOutro() {
       outroOpts.summary = summary.concat(DR.UI.chapterSummary(m, DR.Save.chapterOf(App.records, m.id)));
       outroOpts.compare = DR.UI.gradeCompare(m, e.compare);

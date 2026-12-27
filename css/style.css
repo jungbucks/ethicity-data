@@ -871,3 +871,26 @@ body:has(#save-notice:not([hidden])) { display:flex; flex-direction:column; }
 .sv-recap li.short b { color: var(--pink); }
 /* 같은 이유로 두 번째 보류된 뒤 — 아직 손보지 않은 개인정보 카드 자체(1 임무 privacy.lookCards): 가리거나 뺄 때까지 노랑 테두리(움직임 없음) */
 .bag-card.look-card { border-color: var(--yellow); box-shadow: 0 0 0 3px rgba(255, 210, 74, .45); }
+
+/* 흐름 · 딱 맞게 잡기(2026-12-27, js/flow.js) — 잡을 수 있는 카드에만 바깥 테두리가 카드로 좁아들고, 딱 맞는 때 금색 */
+.catch-ring { display: none; position: absolute; inset: -38px; border: 3px solid rgba(255,255,255,.75); border-radius: 14px; pointer-events: none; }
+.catch-active .catch-ring { display: block; }
+.catch-now { border-color: #ffd24a; box-shadow: 0 0 0 4px #ffd24a, 0 0 30px #ffd24a; }
+.catch-now .catch-ring { border-color: #ffd24a; }
+.catch-now .catch-badge { background: #ffd24a; }
+.caught-flight .catch-ring { display: none; }
+.flow-pop { position: absolute; z-index: 140; transform: translate(-50%, -50%); text-align: center; white-space: nowrap; color: #ffd24a; text-shadow: 0 0 3px #0b0720, 0 0 6px #0b0720, 0 2px 10px #0b0720; animation: flow-pop .28s ease-out; }
+.flow-pop b { display: block; font-size: 32px; font-weight: 900; line-height: 1.1; }
+.flow-pop span { display: inline-block; margin-top: 4px; padding: 3px 12px; border-radius: 999px; background: rgba(18,12,46,.86); font-size: 20px; font-weight: 800; color: #fff; text-shadow: none; }
+.flow-pop.level-3 b { font-size: 40px; }
+@keyframes flow-pop { from { transform: translate(-50%, -20%) scale(.6); opacity: 0; } 60% { transform: translate(-50%, -56%) scale(1.12); opacity: 1; } to { transform: translate(-50%, -50%) scale(1); } }
+.run-line { margin: 0 0 14px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+.run-line.is-new { border-color: var(--yellow); }
+.run-line p { margin: 0; }
+.run-line-main { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font-size: 17px; }
+.run-line-main b { font-size: 20px; color: var(--yellow); }
+.run-line-main em { font-style: normal; font-weight: 800; color: var(--cyan); }
+.run-line.is-new .run-line-main em { color: var(--yellow); }
+.run-line-note { margin-top: 2px !important; font-size: 15px; color: var(--ink-2); }
+@media (max-width: 520px) { .flow-pop b { font-size: 26px; } .flow-pop.level-3 b { font-size: 30px; } .flow-pop span { font-size: 17px; } }
+@media (prefers-reduced-motion: reduce) { .catch-active .catch-ring { display: none; } .flow-pop { animation: none; } }

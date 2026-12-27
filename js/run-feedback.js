@@ -152,6 +152,7 @@
       if (item.glitch) el._art = { src: img.src, n: n, artId: artId, frames: {} }; // "지지직" 효과 그림은 처음 켜질 때 만든다
       var text = document.createElement('span'); text.className = 'run-card-label'; text.textContent = label(mission, item); el.appendChild(text);
       var badge = document.createElement('b'); badge.className = 'catch-badge'; badge.textContent = root.matchMedia('(pointer: coarse)').matches ? '톡! 잡기' : 'Space'; el.appendChild(badge);
+      var ring = document.createElement('i'); ring.className = 'catch-ring'; ring.setAttribute('aria-hidden', 'true'); el.appendChild(ring); el._ring = ring;
       layer.appendChild(el); cards[item.uid] = el; return el;
     }
     // "지지직"(js/glitch.js, 연출만): 3D 카드와 같은 상태(s.glitchOf). 효과 그림·깨진 이름표 ↔ 원래 그대로. 움직임 줄이기 = 테두리만 흐리게
@@ -233,7 +234,8 @@
         width = Math.round(width);
         var x = Math.max(width / 2 + 8, Math.min(container.clientWidth - width / 2 - 8, p.x));
         if (el._w !== width) { el._w = width; el._h = 0; el.style.width = width + 'px'; }
-        placed.push({ el: el, x: x, py: p.y - width / 2, z: String(Math.round(200 - d)), on: phase === 'active' && it.lane === s.lane && !s.full });
+        placed.push({ el: el, x: x, py: p.y - width / 2, z: String(Math.round(200 - d)), on: phase === 'active' && it.lane === s.lane && !s.full,
+          near: Math.max(0, d / (DR.Catch.reach(s.speed, DR.config) * DR.config.catchLead)), now: DR.Catch.isPerfect(it, s.z, s.speed, DR.config) });
       });
       placed.forEach(function (c) { if (!c.el._h) c.el._h = c.el.offsetHeight; });
       var viewH = container.clientHeight;
@@ -242,6 +244,10 @@
         el.style.left = c.x + 'px'; el.style.top = y + 'px';
         if (el._z !== c.z) { el._z = c.z; el.style.zIndex = c.z; }
         if (el._on !== c.on) { el._on = c.on; el.classList.toggle('catch-active', c.on); }
+        // 딱 맞는 때: 바깥 테두리가 카드로 좁아들다가 닿으면 금색(내 레인에서 잡을 수 있는 카드에만)
+        if (c.on) el._ring.style.inset = -Math.round(4 + c.near * 34) + 'px';
+        var now = c.on && c.now;
+        if (el._now !== now) { el._now = now; el.classList.toggle('catch-now', now); }
       });
       Object.keys(cards).forEach(function (id) { if (!seen[id]) cards[id].hidden = true; });
       notice.hidden = !notice.textContent || s.t > noticeUntil;
@@ -321,6 +327,23 @@
         drops.push({ el: el, start: t, x: x, y: y, dx: 90 + i * 40, dy: container.clientHeight * 0.6, spin: 200 });
       });
     }
+    // 딱 맞게 잡음(js/flow.js): 주인공 옆(길 안쪽, 가슴 높이)에 "딱! n", 길이 밝아진 순간엔 한 줄 더. 머리 위는 다음 카드의 이름표를 가려서 쓰지 않는다. 늘 하나만 — 새로 뜨면 앞의 것은 사라진다
+    var pop = null, popUntil = 0, popAt = null;
+    var LEVEL_TEXT = ['', '길에 불이 켜졌다', '길이 더 밝아졌다', '가장 밝은 길!'];
+    function flow(n, level, t) {
+      if (pop) pop.remove();
+      pop = document.createElement('div'); pop.className = 'flow-pop' + (level ? ' level-' + level : ''); pop.setAttribute('aria-hidden', 'true');
+      var b = document.createElement('b'); b.textContent = '딱! ' + n; pop.appendChild(b);
+      if (level) { var s = document.createElement('span'); s.textContent = LEVEL_TEXT[level]; pop.appendChild(s); }
+      layer.appendChild(pop); popUntil = t + (level ? 1.4 : 0.7); popAt = null;
+    }
+    function updatePop(s) {
+      if (!pop) return;
+      if (s.t >= popUntil) { pop.remove(); pop = null; return; }
+      var side = s.lane > mid ? -1 : 1, p = project(new THREE.Vector3(laneX(s.lane) + side * 0.75, 0.75, -s.z), s.camera), half = pop.offsetWidth / 2;
+      var x = Math.round(Math.max(half + 8, Math.min(container.clientWidth - half - 8, p.x + side * half))), y = Math.round(p.y);
+      if (popAt !== x + ',' + y) { popAt = x + ',' + y; pop.style.left = x + 'px'; pop.style.top = y + 'px'; }
+    }
     function hide() { layer.style.visibility = 'hidden'; }
     function destroy() {
       clearTimeout(loseTimer); clearTimeout(warmTimer);
@@ -329,7 +352,7 @@
       layer.remove();
       if (peerPill) peerPill.remove();
     }
-    return { update: update, take: take, drop: drop, hide: hide, damage: breakStreak, destroy: destroy };
+    return { update: function (s) { update(s); updatePop(s); }, flow: flow, take: take, drop: drop, hide: hide, damage: breakStreak, destroy: destroy };
   }
   DR.RunFeedback = { create: create };
 })(window);

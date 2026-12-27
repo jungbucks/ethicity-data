@@ -15,7 +15,7 @@
   'use strict';
 
   var m3 = {
-    id: 'm3', title: '길 안내 AI', next: 'm4', cityLine: '길 안내 AI가 다시 이어졌다', bag: 30, runSeconds: 90, supplementSeconds: 30, seed: 3301, fires: 8, glitchRate: 0.2,
+    id: 'm3', title: '길 안내 AI', next: 'm4', cityLine: '길 안내 AI가 다시 이어졌다', bag: 30, runSeconds: 90, supplementSeconds: 30, seed: 3301, seeds: [3401, 3501, 3601, 3701, 3801, 3901, 4001, 4101], fires: 8, glitchRate: 0.2,
     zones: [
       // art.img = 브리핑 장면 카드 그림(2026-12-09 — 달리며 보는 카드는 실사풍 사진인데 브리핑만 옛 Canvas 거리 그림이었다). 그 장소의 지금 사진과 같은 파일,
       //   못 읽으면 예전 Canvas 그림(ui-story briefScenes). 장면 결과 컷·길 안내 시연은 Canvas 그대로(통과·실패 표시를 그 위에 그린다)

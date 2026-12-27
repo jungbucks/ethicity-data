@@ -12,6 +12,7 @@ const { build, speedAt } = require('../js/stream.js');
 // m1 = 지금 1 임무(분실물 센터), flood = 옛 침수 임무(엔진 테스트 자료로 남김)
 const missions = { tutorial: require('../missions/tutorial.js'), m1: require('../missions/m1.js'), flood: require('../missions/legacy-flood.js'), m2: require('../missions/m2.js'), m3: require('../missions/m3.js'), m4: require('../missions/m4.js') };
 const SEEDS = [1, 2, 3, 7, 8, 42, 99, 999, 1101, 1102, 2201, 2202, 3301, 3302, 3303, 3317, 4401];
+const seedsOf = (m) => SEEDS.concat((m.seeds || []).flatMap((s) => [s, s + 1, s + 2])); // + 다시 할 때 코스(mission.seeds)와 그 보충 코스(+1, +2)
 
 // 줄 하나 = 카드 하나. 조합의 필요 장수만큼 '칸'을 만들고, 그 조합 종류의 카드가 있는 줄과 짝짓는다(이분 매칭 — 한 줄은 한 칸만).
 // '?' 카드(분류하면 2장 몫)는 세지 않는다(보수적으로) — 경계 조합도 일반 드문 카드로 채워져야 한다(CLAUDE.md 결정).
@@ -56,14 +57,14 @@ for (const [id, m] of Object.entries(missions)) {
     const need = {};
     combos.forEach((c) => { const k = c.keys.slice().sort().join(','); need[k] = Math.max(need[k] || 0, c.need); });
     assert.ok(Object.values(need).reduce((n, x) => n + x, 0) <= m.bag, 'needs fit in the bag');
-    for (const seed of SEEDS) {
+    for (const seed of seedsOf(m)) {
       const p = plan(m, build(m, cfg, { seed }), combos);
       for (const [cid, [got, need]] of Object.entries(p)) assert.ok(got >= need, `${id} seed ${seed} ${cid}: ${got}/${need}`);
     }
   });
   if (id === 'tutorial') continue;
   test(id + ': a supplement run brings every missing combo back within reach', () => {
-    for (const cb of combos) for (let lack = 1; lack <= cb.need; lack++) for (const seed of SEEDS) {
+    for (const cb of combos) for (let lack = 1; lack <= cb.need; lack++) for (const seed of seedsOf(m)) {
       const course = build(m, cfg, { seed, focusCounts: { [cb.keys[0]]: lack } });
       const [got] = plan(m, course, [{ ...cb, need: lack }])[cb.id];
       assert.ok(got >= lack, `${id} supplement seed ${seed} ${cb.keys[0]} x${lack}: ${got}`);
@@ -73,7 +74,7 @@ for (const [id, m] of Object.entries(missions)) {
 
 test('row grouping: staggered pairs count as one row, and rows match the gap-0 layout', () => {
   const flat = { ...cfg, cardStaggerSec: 0 };
-  for (const m of Object.values(missions)) for (const seed of SEEDS) {
+  for (const m of Object.values(missions)) for (const seed of seedsOf(m)) {
     const a = build(m, flat, { seed }), b = build(m, cfg, { seed });
     assert.deepEqual(rowsOf(b).map((r) => r.length), [...new Set(a.items.filter((i) => i.kind === 'card').map((i) => i.z))].map((z) => a.items.filter((i) => i.kind === 'card' && i.z === z).length), m.id + ' ' + seed);
   }

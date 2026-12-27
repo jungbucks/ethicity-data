@@ -6,6 +6,8 @@
  *   (save.records = 임무 완료 기록, 체크포인트·임무 끝에도 남고 '처음부터'에서 지워진다)
  *   (save.ending = 임무를 끝낸 뒤의 활동(마지막 대화 → 챕터 끝 → 도시 복구 → 임무 완료 화면)을 하는 중 — 선택 필드, 다 마치면 없어진다.
  *    게임 결과 완료(records[임무].cleared, mission:null)와 따로라서 도중에 나가도 그 활동으로 돌아온다. 옛 저장엔 없음 = 뒤 활동 없음)
+ *   (save.runs = 달리기 기록 { 임무 id: { best: 딱 맞게 잡은 비율 %, plays: 끝까지 달린 첫 달리기 횟수 } } — 선택 필드, 2026-12-27. plays로 다시 할 때 코스를 고른다.
+ *    체크포인트·임무 끝에도 남고 '처음부터'에서 지워진다 — 같은 컴퓨터를 쓰는 다음 학생에게 앞사람 기록이 보이지 않게)
  *   ethicity.data.hero   달릴 주인공(공통 팩 'onyu' 온유 / 'daon' 다온). 없거나 모르는 값이면 온유.
  * 저장소가 막혀 있으면(사생활 보호 창 등) 진행 저장 실패를 화면에 알리고 게임은 계속 진행한다.
  *
@@ -147,6 +149,7 @@
       passed: Array.isArray(state.passed) ? state.passed : undefined, // 바로 앞 제출에서 통과한 장면 id(선택 필드, 2026-11-24 — 없으면 app.js passedOf가 기록으로 짐작)
       tutorialDone: !!((flags && flags.tutorialDone) || prev.tutorialDone),
       records: prev.records || {},
+      runs: prev.runs, // 달리기 기록(선택 필드 — 없으면 키도 없음)
       savedAt: Date.now()
     }, st, false, flags && flags.retain);
   }
@@ -189,7 +192,7 @@
   function passTutorial(st) {
     st = storage(st);
     var o = read(st) || { v: 1, mission: null };
-    if (o.mission === 'tutorial') o = { v: 1, mission: null, records: o.records, ending: o.ending };
+    if (o.mission === 'tutorial') o = { v: 1, mission: null, records: o.records, ending: o.ending, runs: o.runs };
     o.tutorialDone = true;
     o.records = o.records && typeof o.records === 'object' ? o.records : {};
     o.records.tutorial = { cleared: true };
@@ -200,7 +203,7 @@
   function finish(st) {
     st = storage(st);
     var prev = read(st) || {};
-    return write({ v: 1, mission: null, tutorialDone: !!prev.tutorialDone, records: prev.records || {} }, st);
+    return write({ v: 1, mission: null, tutorialDone: !!prev.tutorialDone, records: prev.records || {}, runs: prev.runs }, st);
   }
 
   // 처음부터: 진행과 임무 기록을 지우고 튜토리얼 완료만 남긴다
@@ -244,7 +247,7 @@
     var prev = read(st) || {};
     var records = prev.records || {};
     records[e.mission] = record;
-    return write({ v: 1, mission: null, tutorialDone: !!prev.tutorialDone, records: records, ending: e }, st, false, true);
+    return write({ v: 1, mission: null, tutorialDone: !!prev.tutorialDone, records: records, ending: e, runs: prev.runs }, st, false, true);
   }
   function ending(st) {
     var o = read(storage(st));
@@ -277,6 +280,20 @@
     o.records = o.records || {};
     o.records[id] = rec;
     return write(o, st);
+  }
+
+  // 달리기 기록(맨 위 설명). 깨진 값은 없는 것으로
+  function runOf(id, st) {
+    var o = read(storage(st)), r = o && o.runs && typeof o.runs === 'object' ? o.runs[id] : null, num = function (v) { return typeof v === 'number' && isFinite(v) && v >= 0; };
+    return { best: r && num(r.best) ? Math.min(100, r.best) : null, plays: r && num(r.plays) ? Math.floor(r.plays) : 0 };
+  }
+  function setRun(id, run, st) {
+    st = storage(st);
+    var o = read(st) || { v: 1, mission: null };
+    o.runs = o.runs && typeof o.runs === 'object' ? o.runs : {};
+    o.runs[id] = { plays: run.plays };
+    if (typeof run.best === 'number') o.runs[id].best = run.best;
+    return write(o, st, false, true); // 저장이 막히면 메모리에 두고 [다시 저장] 때 함께 쓴다
   }
 
   // 챕터 끝 답(설계 2026-11-08 ②): records[임무].chapter = { req: { first, last }, concept: { first, last }, note }
@@ -382,7 +399,7 @@
     });
   }
 
-  var api = { KEY: KEY, onStale: onStale, SOUND_KEY: SOUND_KEY, BGM_KEY: BGM_KEY, HERO_KEY: HERO_KEY, hero: hero, setHero: setHero, checkpoint: checkpoint, load: load, hasSave: hasSave, records: records, setRecord: setRecord, ending: ending, setEnding: setEnding, endingDone: endingDone, chapterOf: chapterOf, markTutorialDone: markTutorialDone, passTutorial: passTutorial, cityCount: cityCount, cityStep: cityStep, CITY_SECTIONS: CITY_SECTIONS, citySection: citySection, citySections: citySections, nextMission: nextMission, allCleared: allCleared, missionName: missionName, fitsMission: fitsMission, finish: finish, completeMission: completeMission, clear: clear, status: status, flush: flush, soundOn: soundOn, setSound: setSound, bgmOn: bgmOn, setBgm: setBgm };
+  var api = { runOf: runOf, setRun: setRun, KEY: KEY, onStale: onStale, SOUND_KEY: SOUND_KEY, BGM_KEY: BGM_KEY, HERO_KEY: HERO_KEY, hero: hero, setHero: setHero, checkpoint: checkpoint, load: load, hasSave: hasSave, records: records, setRecord: setRecord, ending: ending, setEnding: setEnding, endingDone: endingDone, chapterOf: chapterOf, markTutorialDone: markTutorialDone, passTutorial: passTutorial, cityCount: cityCount, cityStep: cityStep, CITY_SECTIONS: CITY_SECTIONS, citySection: citySection, citySections: citySections, nextMission: nextMission, allCleared: allCleared, missionName: missionName, fitsMission: fitsMission, finish: finish, completeMission: completeMission, clear: clear, status: status, flush: flush, soundOn: soundOn, setSound: setSound, bgmOn: bgmOn, setBgm: setBgm };
   root.DR = root.DR || {};
   root.DR.Save = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

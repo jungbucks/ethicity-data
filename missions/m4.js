@@ -20,7 +20,7 @@
   var NEAT = ['neat_data', 'neat_algo', 'neat_ai', 'neat_ml'];
 
   var m4 = {
-    id: 'm4', title: '채점 AI', cityLine: '채점 AI까지, 도시가 다시 이어졌다', bag: 30, runSeconds: 90, supplementSeconds: 30, seed: 4401, fires: 8,
+    id: 'm4', title: '채점 AI', cityLine: '채점 AI까지, 도시가 다시 이어졌다', bag: 30, runSeconds: 90, supplementSeconds: 30, seed: 4401, seeds: [4501, 4601, 4701, 4801, 4901, 5001, 5101, 5201], fires: 8,
     zones: [
       { id: 'S1', title: '또박또박 쓴 답', short: '또박또박' },
       { id: 'S2', title: '흘려 쓴 답', short: '흘려 쓴 답' },

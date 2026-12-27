@@ -3,7 +3,7 @@
  * - 판정 구간: 닿기 catchLead초 전부터 닿은 뒤 catchLate초까지(넓게).
  * - 잡기 입력은 grabBuffer초 동안 들고 있다가, 그 사이 현재 레인에 잡을 카드가 생기면 잡는다
  *   (레인 이동 직전·직후에 누른 손 버릇 허용).
- * - 퍼펙트는 닿는 순간 ±perfectWindow초. 연출만 하고 판정에는 쓰지 않는다.
+ * - '딱 맞게'(perfect)는 닿기 perfectWindow.early초 전 ~ 닿은 뒤 perfectWindow.late초. 연출·기록(js/flow.js)만 하고 판정에는 쓰지 않는다.
  */
 (function (root) {
   'use strict';
@@ -16,6 +16,12 @@
     var d = item.z - runnerZ, v = reach(speed, cfg);
     if (d < -v * (cfg.catchLate || 0)) return 'passed';
     return d <= v * cfg.catchLead ? 'active' : 'far';
+  }
+
+  // 지금 잡으면 '딱 맞게'인가 — 카드 테두리 색(run-feedback)도 이것으로 바꾼다
+  function isPerfect(item, runnerZ, speed, cfg) {
+    var d = item.z - runnerZ, v = reach(speed, cfg), w = cfg.perfectWindow;
+    return d <= v * w.early && d >= -v * w.late;
   }
 
   function grabber(cfg) {
@@ -36,7 +42,7 @@
         }
         if (best) {
           pressedAt = null;
-          return { item: best, perfect: Math.abs(best.z - s.runnerZ) <= reach(s.speed, cfg) * cfg.perfectWindow };
+          return { item: best, perfect: isPerfect(best, s.runnerZ, s.speed, cfg) };
         }
         return null;
       }
@@ -50,7 +56,7 @@
     return lost;
   }
 
-  var api = { phase: phase, grabber: grabber, dropCards: dropCards };
+  var api = { phase: phase, reach: reach, isPerfect: isPerfect, grabber: grabber, dropCards: dropCards };
   root.DR = root.DR || {};
   root.DR.Catch = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

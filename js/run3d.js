@@ -398,18 +398,40 @@
     else g.ambiguousId = item.ambiguousId;
     if (item.privateId) g.privateId = item.privateId; // 목적 밖 개인정보 카드(DR.Privacy) — 검수에서 가리거나 뺀다
     S.grabbed.push(g);
-    if (perfect) { S.perfects++; burst(item); root.DR.Sfx.play('perfect'); } else root.DR.Sfx.play('grab');
+    S.catches++;
+    if (perfect) { S.perfects++; burst(item); root.DR.Sfx.play('perfect', S.flow); flowUp(); }
+    else { root.DR.Sfx.play('grab'); earlyHint(); }
     var m = S.meshes[item.uid];
     if (m) removeMesh(item.uid);
     bump(); updateHud();
     if (bagCount() >= S.bagMax && !S.rush) { S.rush = true; showHint('가방이 꽉 찼어! 결승선까지 달려', 2.5); }
   }
 
+  /* ---------- 흐름(규칙 js/flow.js · 겉모습 js/run-flow.js) ---------- */
+  function flowLevel() { return root.DR.Flow.level(S.flow, cfg().flow.steps); }
+  function setFlow(n) {
+    S.flow = n; S.flowBest = Math.max(S.flowBest, n);
+    if (root.DR.Bgm && root.DR.Bgm.lift) root.DR.Bgm.lift(flowLevel());
+  }
+  function flowUp() {
+    var before = flowLevel();
+    setFlow(root.DR.Flow.up(S.flow));
+    var now = flowLevel();
+    if (now > before) { S.view.flow.pulse(now, S.x, S.z); root.DR.Sfx.play('flowUp', now); }
+    S.feedback.flow(S.flow, now > before ? now : 0, S.t);
+  }
+  // 딱 맞게 잡는 법: 처음 일찍 잡았을 때 한 번(첫 시험·1 임무 첫 달리기). 다른 안내가 떠 있으면 다음 기회에
+  function earlyHint() {
+    if (S.earlyHintShown || S.hintAt || !S.mission.flowHint || S.course.supplement) return;
+    S.earlyHintShown = true;
+    showHint(reducedMotion() ? '조금 빨랐어. 테두리가 금색일 때 잡으면 딱!' : '조금 빨랐어. 바깥 테두리가 카드에 닿을 때 잡으면 딱!', 3);
+  }
+
   function burst(item) {
     var n = 24, pos = new Float32Array(n * 3), vel = [];
-    for (var i = 0; i < n; i++) { vel.push(new THREE.Vector3((Math.random() - 0.5) * 6, Math.random() * 5, (Math.random() - 0.5) * 3)); }
+    for (var i = 0; i < n; i++) { vel.push(new THREE.Vector3((Math.random() - 0.5) * 6, Math.random() * 5, -Math.random() * 4)); } // 앞쪽으로만 — 카메라 쪽으로 튀면 큰 네모로 보인다
     var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    var pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffd24a, size: 0.18, transparent: true }));
+    var pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffd24a, size: 0.14, transparent: true }));
     pts.position.set(laneX(item.lane), 1.6, -item.z);
     S.view.scene.add(pts);
     S.bursts.push({ pts: pts, vel: vel, t: 0 });
@@ -420,6 +442,7 @@
     S.hitFires.add(f.uid);
     if (S.t < S.invulnUntil) return;
     S.hp--;
+    setFlow(root.DR.Flow.fire());
     S.feedback.damage(S.t);
     S.slowedUntil = S.t + cfg().wallSlow.seconds;
     S.shakeUntil = S.t + 0.45;
@@ -432,6 +455,7 @@
   function hitWall(w) {
     S.hitWalls.add(w.uid);
     S.hits++;
+    setFlow(root.DR.Flow.wall(S.flow, cfg().flow.steps));
     S.slowedUntil = S.t + cfg().wallSlow.seconds;
     S.shakeUntil = S.t + 0.3;
     root.DR.Sfx.play('hit');
@@ -631,6 +655,10 @@
     v.ground.position.z = -(Math.floor(S.z / 8) * 8 + ROAD_LEN / 2 - VIEW_BEHIND);
     v.buildings.forEach(function (b) { if (b.position.z > -S.z + 15) b.position.z -= v.span; });
     // 속도선
+    // 흐름: 길 빛·빛 자국 + 화각(속도감 — 실제 속도는 그대로). 끝맺음 동안은 단계를 그대로 둔다
+    S.flowAmt = v.flow.update(dt, flowLevel(), S.x, S.z, speed);
+    var fov = S.baseFov + (rm ? 0 : S.flowAmt * (portrait ? c.flow.fovPortrait : c.flow.fov));
+    if (Math.abs(S.camera.fov - fov) > 0.02) { S.camera.fov = fov; S.camera.updateProjectionMatrix(); }
     v.speedLines.visible = !rm;
     if (!rm) {
       var p = v.speedPos;
@@ -641,7 +669,7 @@
         p.set([S.camX + sd.x, sd.y, z, S.camX + sd.x, sd.y, z - len], i * 6);
       });
       v.speedLines.geometry.attributes.position.needsUpdate = true;
-      v.speedLines.material.opacity = 0.15 + 0.4 * Math.min(1, S.z / S.course.length);
+      v.speedLines.material.opacity = Math.min(0.95, 0.15 + 0.4 * Math.min(1, S.z / S.course.length) + 0.4 * S.flowAmt);
     }
     v.wallTex.offset.set(Math.random(), Math.random());
     // 물체 생성·정리·하이라이트
@@ -754,7 +782,8 @@
     S.renderer.setSize(w, h);
     S.aspect = w / h;
     S.camera.aspect = S.aspect;
-    S.camera.fov = S.aspect < 1 ? 74 : 56;
+    S.baseFov = S.aspect < 1 ? 74 : 56;
+    S.camera.fov = S.baseFov + (reducedMotion() ? 0 : S.flowAmt * (S.aspect < 1 ? cfg().flow.fovPortrait : cfg().flow.fov));
     S.camera.updateProjectionMatrix();
     render();
   }
@@ -785,7 +814,7 @@
     if (!S || !S.running) return;
     S.running = false;
     hideHint();
-    var res = { grabbed: S.grabbed.slice(), lost: S.lost.slice(), hits: S.hits, perfects: S.perfects, knockedOut: !!S.knockedOut };
+    var res = { grabbed: S.grabbed.slice(), lost: S.lost.slice(), hits: S.hits, perfects: S.perfects, catches: S.catches, flowBest: S.flowBest, knockedOut: !!S.knockedOut };
     var faded = !!S.finishing && !reducedMotion();
     if (S.onEnd) S.onEnd(res);
     clearFade(faded ? cfg().finish.fadeIn : 0);
@@ -814,7 +843,7 @@
       container: container, mission: opts.mission, course: opts.course, onEnd: opts.onEnd,
       startBag: (opts.bag || []).length, bagMax: opts.bagMax,
       t: 0, z: 0, lane: root.DR.Input.startLane(root.DR.Stream.laneCount(opts.mission)), x: 0, camX: 0, slowedUntil: 0, shakeUntil: 0,
-      taken: new Set(), hitWalls: new Set(), hitFires: new Set(), grabbed: [], hits: 0, perfects: 0,
+      taken: new Set(), hitWalls: new Set(), hitFires: new Set(), grabbed: [], hits: 0, perfects: 0, catches: 0, flow: 0, flowBest: 0, flowAmt: 0, baseFov: 56, earlyHintShown: false,
       lost: [], dropSafeUntil: 0, rush: false, rushAmt: 0, finishing: null, stride: 0, rareHints: {}, wallHintShown: false,
       hp: cfg().hp, invulnUntil: 0, warning: null, fireHintShown: false, fakeHintShown: false, knockedOut: false, hintUntil: 3,
       meshes: {}, flying: [], bursts: [], cardTex: {}, disposables: [], glitchTex: {}, glitchNow: {}, glitchClear: new Set(), glitchHintShown: false,
@@ -830,6 +859,8 @@
     S.view = buildScene();
     S.view.gate = makeGate();
     S.view.starTex = makeStarTex();
+    S.view.flow = root.DR.RunFlow.create(S.view.scene, { roadW: roadW(), edgeX: cfg().laneWidth * lanes() / 2, reduced: reducedMotion(), bright: S.mission.worldTime === 'day' || S.mission.world === 'sorting' || S.mission.world === 'grading',
+      own: function (t) { S.disposables.push(t); } });
     // 빛의 다리(연습·1·3 임무, world 'bridge'): 바닥·격자·상자 빌딩 대신 다리 + 캔버스 뒤 하늘·도시 층(js/run-world.js)
     // 실내 무대(2 임무 'sorting'·4 임무 'grading', 2차): 같은 층 + 실내 벽 그림(창밖 낮 도시) + 벨트 바닥
     if (S.mission.world && root.DR.RunWorld) {
@@ -924,6 +955,8 @@
         return { uid: uid, swapped: gl ? m.userData.face.material.map !== gl.base : false, frame: now ? now.frame : -1, soft: !!(now && now.soft) || m.userData.frame.material.opacity < 0.9 };
       });
     },
+    // 테스트용: 흐름(n = 지금 흐름, level = 단계 0~3, best = 이 판 최고, perfects·catches, view = 길 빛 상태, fov)
+    flow: function () { return S ? { n: S.flow, level: flowLevel(), best: S.flowBest, perfects: S.perfects, catches: S.catches, view: S.view.flow.state(), fov: S.camera.fov } : null; },
     // 테스트용: 불꽃 그림(image = 그림 텍스처를 씀, fires = 지금 장면의 불꽃 수, textures = 서로 다른 불꽃 텍스처 수)
     fireArt: function () {
       if (!S || !S.view) return null;

@@ -170,6 +170,7 @@ test('missions without fakes unchanged', () => {
 const Stream = require('../js/stream.js');
 const all = { tutorial, m1, m2: require('../missions/m2.js'), m3: require('../missions/m3.js'), m4: require('../missions/m4.js') };
 const SEEDS = [1, 2, 3, 7, 8, 42, 99, 999, 1101, 1102, 2201, 2202, 3301, 3302, 3303, 3317, 4401];
+const seedsOf = (m) => SEEDS.concat((m.seeds || []).flatMap((s) => [s, s + 1, s + 2])); // + 다시 할 때 코스(mission.seeds)와 그 보충 코스(+1, +2)
 const isRare = (m, it) => !it.fakeId && (it.ambiguousId || m.cardTypes[it.key]?.rare);
 
 test('gap table: seconds shrink along the course, early and middle can be dodged, late cannot', () => {
@@ -182,7 +183,7 @@ test('gap table: seconds shrink along the course, early and middle can be dodged
 });
 
 for (const [id, m] of Object.entries(all)) test(id + ': every rare card has its wall, dodgeable in the early stages', () => {
-  for (const seed of SEEDS) {
+  for (const seed of seedsOf(m)) {
     const course = build(m, cfg, { seed });
     for (const it of cards(course).filter((i) => isRare(m, i))) {
       const w = rareWallOf(course, it);
@@ -195,7 +196,7 @@ for (const [id, m] of Object.entries(all)) test(id + ': every rare card has its 
 });
 
 for (const [id, m] of Object.entries(all)) test(id + ': walls keep clear of other cards and never block all three lanes', () => {
-  for (const seed of SEEDS) {
+  for (const seed of seedsOf(m)) {
     const course = build(m, cfg, { seed }), walls = course.items.filter((i) => i.kind === 'wall');
     for (const w of walls) {
       assert.ok(!cards(course).some((k) => k.lane === w.lane && Math.abs(k.z - w.z) < 2), 'seed ' + seed + ' ' + w.uid);
@@ -221,7 +222,7 @@ test('tutorial: no card right behind a wall in its lane, first wall in an empty 
 const lostFound = require('../missions/m1.js');
 const staggerAll = { ...all, lostFound, flood: m1 };
 const timeAt = (course, z) => z / Stream.speedAt(cfg, z / course.length);
-const staggerCourses = (m) => SEEDS.flatMap((seed) => {
+const staggerCourses = (m) => seedsOf(m).flatMap((seed) => {
   const out = [build(m, cfg, { seed })];
   if (m.supplementSeconds) out.push(build(m, cfg, { seed, focusCounts: { [Object.keys(m.counts)[0]]: 2 } }), build(m, cfg, { seed, focusKeys: Object.keys(m.counts).slice(0, 2) }));
   return out;
@@ -242,7 +243,7 @@ for (const [id, m] of Object.entries(staggerAll)) test(id + ': no two cards arri
 });
 for (const [id, m] of Object.entries(staggerAll)) test(id + ': stagger only nudges one card of a row back by speed × seconds (gap 0 = the old layout)', () => {
   const flat = { ...cfg, cardStaggerSec: 0 };
-  for (const seed of SEEDS) {
+  for (const seed of seedsOf(m)) {
     const a = build(m, flat, { seed }), b = build(m, cfg, { seed });
     const ka = cards(a), kb = cards(b);
     assert.equal(ka.length, kb.length);

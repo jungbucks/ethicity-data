@@ -12,6 +12,8 @@
   'use strict';
   var DR = root.DR;
   var VOL = 0.14, FADE = 600, SRC = 'assets/bgm/arcade-rush.mp3';
+  var lifted = 0; // 흐름 단계(0~3, run3d.js) — 길이 밝아질수록 음악이 조금씩 커진다(단계마다 +18%)
+  function vol() { return VOL * (1 + 0.18 * lifted); }
   var on = DR.Save.bgmOn(), want = false, audio = null, fadeT = null, primed = false;
 
   function el() {
@@ -30,11 +32,11 @@
   }
   function halt() { clearInterval(fadeT); fadeT = null; if (audio) audio.pause(); }
   // 재생이 늦게 시작돼도(play() 약속) 그 사이 달리기가 끝났거나 꺼졌으면 바로 멈춘다
-  function rise() { if (!active()) { halt(); return; } fadeTo(VOL, FADE); }
+  function rise() { if (!active()) { halt(); return; } fadeTo(vol(), FADE); }
   function play() {
     if (!active()) return;
     var a = el();
-    if (!a.paused) { fadeTo(VOL, FADE); return; } // 줄어드는 중이었으면 다시 키운다
+    if (!a.paused) { fadeTo(vol(), FADE); return; } // 줄어드는 중이었으면 다시 키운다
     a.volume = 0;
     var p;
     try { p = a.play(); } catch (e) { return; }
@@ -47,7 +49,12 @@
   }
 
   // app.js go()가 화면을 바꿀 때마다 부른다
-  function scene(name) { want = name === 'run'; if (want) play(); else fadeOut(); }
+  function scene(name) { want = name === 'run'; lifted = 0; if (want) play(); else fadeOut(); }
+  function lift(level) {
+    if (level === lifted) return;
+    lifted = level;
+    if (active() && audio && !audio.paused) fadeTo(vol(), 300);
+  }
   function set(v) {
     on = !!v; DR.Save.setBgm(on);
     var box = document.getElementById('opt-bgm'); if (box) box.checked = on;
@@ -70,7 +77,7 @@
   document.addEventListener('visibilitychange', function () { if (document.hidden) halt(); else play(); });
 
   DR.Bgm = {
-    scene: scene, set: set, isOn: function () { return on; }, audio: function () { return audio; }, // audio = 테스트용
+    scene: scene, set: set, lift: lift, isOn: function () { return on; }, audio: function () { return audio; }, // audio = 테스트용
     state: function () { return { on: on, want: want, playing: !!(audio && !audio.paused && !audio.muted), paused: !audio || audio.paused, duration: audio ? audio.duration : 0, volume: audio ? audio.volume : 0, time: audio ? audio.currentTime : 0, loop: !!(audio && audio.loop), src: SRC }; }
   };
 })(window);
